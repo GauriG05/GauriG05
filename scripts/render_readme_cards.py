@@ -154,54 +154,39 @@ def text_lines(x, y, lines, lh, attrs):
 
 # ---- 1 · hero -----------------------------------------------------------------
 def hero_portrait(px=516, py=44, size=332):
-    """Render a crisp, high-contrast zoomable ASCII/code portrait from source-prepped.png."""
+    """Render a crisp, continuous monochrome halftone portrait from source-prepped.png."""
     if os.path.exists(SOURCE_PREPPED):
         import numpy as np
         from PIL import Image
 
         arr = np.asarray(Image.open(SOURCE_PREPPED).convert("L"), dtype=np.float32) / 255.0
         ih, iw = arr.shape
-        cols, rows = 148, 108
-        ch, cw = ih / rows, iw / cols
-        step_y = size / rows
-        font_size = step_y * 1.18  # overlap slightly vertically to eliminate scanline gaps
-        buckets = (
-            " ",
-            ".'`",
-            ":;-~",
-            "+=<>",
-            "rxcs",
-            "01ae",
-            "%#&8",
-            "@MWB",
-        )
+        n = 124
+        cell_h, cell_w = ih / n, iw / n
+        step = size / n
         rows_svg = []
-        for r in range(rows):
-            y0, y1 = int(r * ch), max(int((r + 1) * ch), int(r * ch) + 1)
-            chars = []
-            for c in range(cols):
-                x0, x1 = int(c * cw), max(int((c + 1) * cw), int(c * cw) + 1)
+        for r in range(n):
+            y0, y1 = int(r * cell_h), max(int((r + 1) * cell_h), int(r * cell_h) + 1)
+            dots = []
+            cy = py + (r + 0.5) * step
+            for c in range(n):
+                x0, x1 = int(c * cell_w), max(int((c + 1) * cell_w), int(c * cell_w) + 1)
                 patch = arr[y0:y1, x0:x1]
-                v = 0.58 * float(patch.mean()) + 0.42 * float(patch.min())
+                v = 0.74 * float(patch.mean()) + 0.26 * float(patch.min())
                 if v >= 0.92:
-                    chars.append(" ")
                     continue
-                dark = (1.0 - v) ** 0.68
-                b_idx = max(1, min(len(buckets) - 1, int(dark * (len(buckets) - 1) + 0.5)))
-                bucket = buckets[b_idx]
-                chars.append(bucket[(r * 7 + c * 13) % len(bucket)])
-            line = "".join(chars)
-            if line.strip():
-                y = py + (r + 0.82) * step_y
+                darkness = (1.0 - v) ** 0.92
+                rad = min(step * 0.56, darkness * (step * 0.62))
+                if rad < 0.21:
+                    continue
+                cx = px + (c + 0.5) * step
+                dots.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{rad:.2f}"/>')
+            if dots:
                 rows_svg.append(
-                    f'<text class="f" style="animation-delay:{0.20 + r * 0.014:.3f}s;animation-duration:.35s" '
-                    f'xml:space="preserve" x="{px}" y="{y:.1f}" font-size="{font_size:.2f}" '
-                    f'textLength="{size}" lengthAdjust="spacing">{escape(line)}</text>'
+                    f'<g class="f" style="animation-delay:{0.22 + r * 0.012:.3f}s;animation-duration:.35s">'
+                    f'{"".join(dots)}</g>'
                 )
-        return (
-            f'<g fill="{INK}" stroke="{INK}" stroke-width="0.16" stroke-linejoin="round" font-weight="700" '
-            f'font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">{"".join(rows_svg)}</g>'
-        )
+        return f'<g fill="{INK}">{"".join(rows_svg)}</g>'
 
     src = open(PORTRAIT, encoding="utf-8").read()
     rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
