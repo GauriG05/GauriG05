@@ -4,7 +4,7 @@
      Spacing is baked into the SVGs, so keep card blocks free of blank lines and keep multi-column
      cards on one line with no spaces between them. -->
 <div align="center">
-<a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad — AI Engineer / Gen AI Engineer. Curiosity sparks ideas. Engineering brings them to life. A fourth-year Artificial Intelligence &amp; Data Science student driven to explore emerging technologies, create meaningful solutions, and turn ambitious ideas into reality." /></a><br>
+<a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad — AI Engineer / Gen AI Engineer. I build intelligent AI systems, agentic RAG pipelines, conversational AI agents, and workflow automations. I love solving complex problems, exploring creative ideas, and turning them into practical, scalable solutions." /></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-about-dark.svg" /><img src="./cards/title-about-light.svg" width="100%" alt="About me" /></picture><br>
 <img src="./cards/about.svg" width="100%" alt="About Gauri Tanaji Gaikwad — AI & Data Science foundation, analytical debugging mindset, and creative expression through drawing, dancing, acting, music, and travel." /><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-contributions-dark.svg" /><img src="./cards/title-contributions-light.svg" width="100%" alt="GitHub contributions" /></picture><br>
