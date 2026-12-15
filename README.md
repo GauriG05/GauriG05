@@ -6,7 +6,7 @@
 <div align="center">
 <a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad — AI Engineer / Gen AI Engineer. I build intelligent AI systems, agentic RAG pipelines, conversational AI agents, and workflow automations. I love solving complex problems, exploring creative ideas, and turning them into practical, scalable solutions." /></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-about-dark.svg" /><img src="./cards/title-about-light.svg" width="100%" alt="About me" /></picture><br>
-<img src="./cards/about.svg" width="100%" alt="About Gauri Tanaji Gaikwad — Ambitious, curious AI & GenAI Engineer turning unstructured data into intelligent workflows, agentic systems, and automation, with creative expression through drawing, dancing, acting, music, and travel." /><br>
+<img src="./cards/about.svg" width="100%" alt="About Gauri Tanaji Gaikwad — AI & Data Science foundation, analytical debugging mindset, and creative expression through drawing, dancing, acting, music, and travel." /><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-contributions-dark.svg" /><img src="./cards/title-contributions-light.svg" width="100%" alt="GitHub contributions" /></picture><br>
 <img src="./cards/heatmap.svg" width="100%" alt="GitHub contribution calendar for GauriG05 covering the last 12 months with month labels, weekday labels, a Less-to-More legend, and an animated fish swimming across the grid." /><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-stats-dark.svg" /><img src="./cards/title-stats-light.svg" width="100%" alt="GitHub statistics" /></picture><br>

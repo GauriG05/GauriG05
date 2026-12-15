@@ -509,9 +509,9 @@ def about_card():
     h = 200
     ct = CARD_THEMES[TECH]
     lines = [
-        "Ambitious, curious AI & GenAI Engineer who loves solving complex problems and turning ideas into",
-        "practical intelligent systems, agentic workflows, and automations while growing my technical craft.",
-        "Beyond code, I bring creative expression to drawing, dancing, acting, music, and exploring the world.",
+        "With a foundation in AI & Data Science, I enjoy diving into unfamiliar challenges, debugging",
+        "tough edge cases, and continuously sharpening how I design reliable, human-centered software.",
+        "Away from the screen, I fuel that curiosity through drawing, dancing, acting, music, and travel.",
     ]
     third = W / 3
     body = f"""
@@ -531,17 +531,17 @@ def about_card():
 <rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="none" stroke="{ct["border"]}"/>
 <g class="f" {d(0.8)}>
   <rect x="40" y="34" width="8" height="8" rx="2" fill="{TECH}"/>
-  <text x="58" y="42" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER  ·  GEN AI ENGINEER</text>
+  <text x="58" y="42" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">GAURIG05  ·  AI &amp; DATA SCIENCE  ·  BEYOND CODE</text>
 </g>
 <text class="r" {d(0.9)} x="40" y="86" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
 <g class="r" {d(1.05)}>
   {text_lines(40, 116, lines, 19, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
 </g>
 <rect class="f" {d(1.1)} x="40" y="167" width="{W - 80}" height="1" fill="{ct["divider"]}"/>
-<text class="f" {d(1.15)} x="40" y="186" font-family="{MONO}" font-size="11.5" letter-spacing="0.8" fill="{MUTED}">GAURIG05  ·  CREATIVE THINKER  ·  ARTIFICIAL INTELLIGENCE  ·  CONTINUOUS LEARNER</text>
+<text class="f" {d(1.15)} x="40" y="186" font-family="{MONO}" font-size="11.5" letter-spacing="0.8" fill="{MUTED}">AMBITIOUS &amp; GOAL-ORIENTED  ·  CREATIVE MINDSET  ·  EXPLORING NEW HORIZONS</text>
 """
     write("about.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                           "About Gauri Tanaji Gaikwad: AI Engineer & GenAI Engineer turning unstructured data into intelligent workflows."))
+                           "About Gauri Tanaji Gaikwad: AI & Data Science foundation, creative mindset, drawing, dancing, acting, music, and travel."))
 
 
 def stack_icon(kind, stroke_color):
