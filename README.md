@@ -115,11 +115,13 @@ Automation suite for invoice extraction, LinkedIn content generation, customer s
 
 <div align="center">
 
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-gaurigaikwad05-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/gaurigaikwad05)
+[![Email](https://img.shields.io/badge/Email-gaikwadgauri05%40gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:gaikwadgauri05@gmail.com)
 [![GitHub](https://img.shields.io/badge/GitHub-GauriG05-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/GauriG05)
 [![Figmentaa Live](https://img.shields.io/badge/Live_Demo-Figmentaa-2f55ff?style=for-the-badge&logo=netlify&logoColor=white)](https://figmentaa.netlify.app)
 
 </div>
 
 <p align="center">
-<a href="https://github.com/GauriG05">github.com/GauriG05</a> &nbsp;/&nbsp; <a href="https://github.com/GauriG05?tab=repositories">repositories</a> &nbsp;/&nbsp; <a href="https://figmentaa.netlify.app">figmentaa live</a>
+<a href="https://github.com/GauriG05">github.com/GauriG05</a> &nbsp;/&nbsp; <a href="https://www.linkedin.com/in/gaurigaikwad05">linkedin</a> &nbsp;/&nbsp; <a href="mailto:gaikwadgauri05@gmail.com">email</a> &nbsp;/&nbsp; <a href="https://figmentaa.netlify.app">figmentaa live</a>
 </p>
