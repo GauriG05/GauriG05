@@ -204,13 +204,11 @@ def hero_portrait(px=516, py=44, size=332):
 
 def hero():
     h = 420
-    intro_1 = [
-        "I build intelligent AI systems, agentic RAG pipelines,",
-        "conversational AI agents, and workflow automations.",
-    ]
-    intro_2 = [
-        "I love solving complex problems, exploring creative ideas,",
-        "and turning them into practical, scalable solutions.",
+    intro = [
+        "Curiosity sparks ideas. Engineering brings them to life.",
+        "A fourth-year Artificial Intelligence & Data Science student",
+        "driven to explore emerging technologies, create meaningful",
+        "solutions, and turn ambitious ideas into reality.",
     ]
     body = f"""
 <defs>
@@ -230,13 +228,12 @@ def hero():
 <text class="r" {d(0.15)} x="44" y="176" font-family="{SERIF}" font-size="116" letter-spacing="-2.5" fill="{INK}">Gauri</text>
 <text class="r" {d(0.3)} x="44" y="270" font-family="{SERIF}" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#shine)">Gaikwad</text>
 <g class="r" {d(0.55)}>
-  {text_lines(48, 318, intro_1, 22, f'font-family="{SANS}" font-size="15.5" fill="{INK_SOFT}"')}
-  {text_lines(48, 368, intro_2, 22, f'font-family="{SANS}" font-size="15.5" fill="{INK_SOFT}"')}
+  {text_lines(48, 318, intro, 22, f'font-family="{SANS}" font-size="15.5" fill="{INK_SOFT}"')}
 </g>
 {hero_portrait()}
 """
     write("hero.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                          "Gauri Tanaji Gaikwad. AI Engineer / Gen AI Engineer. I build intelligent AI systems, agentic RAG pipelines, conversational AI agents, and workflow automations. I love solving complex problems, exploring creative ideas, and turning them into practical, scalable solutions."))
+                          "Gauri Tanaji Gaikwad. AI Engineer / Gen AI Engineer. Curiosity sparks ideas. Engineering brings them to life. A fourth-year Artificial Intelligence & Data Science student driven to explore emerging technologies, create meaningful solutions, and turn ambitious ideas into reality."))
 
 
 # ---- 2 · world tiles ----------------------------------------------------------
