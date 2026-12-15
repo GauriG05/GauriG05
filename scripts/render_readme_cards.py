@@ -318,7 +318,7 @@ REPOS = [
 ]
 EXTRA_PROJECTS = [
     ("proj-anant-residency.svg", "Anant Residency", "Next.js & Supabase property platform with rent/electricity ledgers, OCR, and offline sync.", "Next.js  ·  Supabase", TECH, None),
-    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Browser automation hub with Express, WebSockets, and Playwright human-in-the-loop safety.", "Node.js  ·  Playwright", STUDIO, None),
+    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Playwright & WebSocket booking hub with human-in-the-loop payment safety.", "Node.js  ·  Playwright", STUDIO, None),
     ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", "n8n", LEARN, "gauri-n8n-workflows"),
 ]
 
