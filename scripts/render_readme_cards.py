@@ -640,147 +640,244 @@ def level_for(c):
     return 0 if c == 0 else 1 if c <= 5 else 2 if c <= 15 else 3 if c <= 30 else 4 if c <= 50 else 5
 
 
-def build_heatmap_fish(ncols, gx, gy, cell, step):
-    """Build a smooth, organic closed-loop fish swim across the ENTIRE contribution calendar."""
-    x_min = gx + cell / 2 + 2.0
-    x_max = gx + (ncols - 1) * step + cell / 2 - 2.0
-    y_min = gy + cell / 2 + 2.0
-    y_max = gy + 6 * step + cell / 2 - 2.0
+def build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step):
+    """Build a structured, grid-aligned obstacle-avoiding fish tour across the entire calendar."""
+    def cx(col):
+        return gx + col * step + cell / 2
 
-    def clamp_pt(x, y):
-        return (min(x_max, max(x_min, x)), min(y_max, max(y_min, y)))
+    def cy(row):
+        return gy + row * step + cell / 2
 
-    def col_to_x(col_f):
-        return gx + col_f * step + cell / 2
+    # Find largest 4-connected component of passable (in-bounds, valid, unblocked) cells
+    visited = set()
+    best_comp = set()
+    for col in range(ncols):
+        for row in range(7):
+            if not valid[col][row] or blocked[col][row] or (col, row) in visited:
+                continue
+            comp = set()
+            q = deque([(col, row)])
+            visited.add((col, row))
+            while q:
+                cc, cr = q.popleft()
+                comp.add((cc, cr))
+                for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nc, nr = cc + dc, cr + dr
+                    if 0 <= nc < ncols and 0 <= nr < 7 and valid[nc][nr] and not blocked[nc][nr] and (nc, nr) not in visited:
+                        visited.add((nc, nr))
+                        q.append((nc, nr))
+            if len(comp) > len(best_comp):
+                best_comp = comp
 
-    def row_to_y(row_f):
-        return gy + row_f * step + cell / 2
+    if len(best_comp) < 2:
+        return ""
 
     seed_val = os.environ.get("FISH_SEED")
     rng = random.Random(int(seed_val)) if seed_val is not None else random.Random()
 
-    # Sweep across all 6 longitudinal zones from left to right and back on varied rows
-    zones = [
-        (1.5, 6.0),
-        (9.0, 15.5),
-        (18.5, 25.5),
-        (28.0, 35.0),
-        (37.5, 44.5),
-        (max(45.5, ncols - 6.5), ncols - 2.0),
-    ]
-    waypoints = []
-    # Left -> right organic exploration (mixing upper, middle, lower rows + diagonal dives/climbs)
-    row_cursor = rng.uniform(1.4, 4.8)
-    for lo, hi in zones:
-        c1 = rng.uniform(lo, (lo + hi) * 0.55)
-        row_cursor = max(0.7, min(5.3, row_cursor + rng.choice([-1, 1]) * rng.uniform(1.0, 2.8)))
-        waypoints.append(clamp_pt(col_to_x(c1), row_to_y(row_cursor)))
-        if rng.random() < 0.65:
-            c2 = rng.uniform((lo + hi) * 0.55, hi)
-            row_cursor = max(0.7, min(5.3, row_cursor + rng.choice([-1, 1]) * rng.uniform(0.9, 2.4)))
-            waypoints.append(clamp_pt(col_to_x(c2), row_to_y(row_cursor)))
+    def bfs_path(src, dst, pref_dirs):
+        """Shortest strictly orthogonal path avoiding boundaries and blocked cells."""
+        if src == dst:
+            return [src]
+        q = deque([src])
+        prev = {src: None}
+        while q:
+            cur = q.popleft()
+            if cur == dst:
+                break
+            cc, cr = cur
+            for dc, dr in pref_dirs:
+                nxt = (cc + dc, cr + dr)
+                if nxt in best_comp and nxt not in prev:
+                    prev[nxt] = cur
+                    q.append(nxt)
+        out = []
+        p = dst
+        while p is not None:
+            out.append(p)
+            p = prev.get(p)
+        return list(reversed(out))
 
-    # Right -> left return sweep visiting alternate rows across the entire calendar
-    for lo, hi in reversed(zones):
-        c1 = rng.uniform((lo + hi) * 0.45, hi)
-        row_cursor = max(0.7, min(5.3, 6.0 - row_cursor + rng.uniform(-1.1, 1.1)))
-        waypoints.append(clamp_pt(col_to_x(c1), row_to_y(row_cursor)))
-        if rng.random() < 0.55:
-            c2 = rng.uniform(lo, (lo + hi) * 0.45)
-            row_cursor = max(0.7, min(5.3, row_cursor + rng.choice([-1, 1]) * rng.uniform(0.8, 2.2)))
-            waypoints.append(clamp_pt(col_to_x(c2), row_to_y(row_cursor)))
+    # Randomly choose structured traversal mode, starting corner, and obstacle detour preference
+    mode = rng.choice(["row_sweep", "col_sweep", "line_sweep"])
+    rev_rows = rng.choice([False, True])
+    rev_cols = rng.choice([False, True])
+    vert_pref = rng.choice([(0, 1), (0, -1)])
+    horiz_pref = rng.choice([(1, 0), (-1, 0)])
+    detour_dirs = (
+        horiz_pref,
+        (-horiz_pref[0], -horiz_pref[1]),
+        vert_pref,
+        (-vert_pref[0], -vert_pref[1]),
+    )
 
-    m = len(waypoints)
-    # Midpoints form C1-continuous closed quadratic Bezier chain inside the convex hull
-    mids = [
-        ((waypoints[i][0] + waypoints[(i + 1) % m][0]) / 2,
-         (waypoints[i][1] + waypoints[(i + 1) % m][1]) / 2)
-        for i in range(m)
-    ]
+    targets = []
+    if mode == "row_sweep":
+        row_order = list(range(6, -1, -1)) if rev_rows else list(range(7))
+        for idx, r in enumerate(row_order):
+            cols = range(ncols - 1, -1, -1) if ((idx % 2 == 1) ^ rev_cols) else range(ncols)
+            for c in cols:
+                if (c, r) in best_comp:
+                    targets.append((c, r))
+    elif mode == "col_sweep":
+        col_order = list(range(ncols - 1, -1, -1)) if rev_cols else list(range(ncols))
+        for idx, c in enumerate(col_order):
+            rows = range(6, -1, -1) if ((idx % 2 == 1) ^ rev_rows) else range(7)
+            for r in rows:
+                if (c, r) in best_comp:
+                    targets.append((c, r))
+    else:
+        # Line-by-line alternating full-width sweeps covering odd/even rows across the calendar
+        base_rows = [0, 2, 4, 6, 5, 3, 1]
+        row_order = list(reversed(base_rows)) if rev_rows else base_rows
+        for idx, r in enumerate(row_order):
+            cols = range(ncols - 1, -1, -1) if ((idx % 2 == 1) ^ rev_cols) else range(ncols)
+            for c in cols:
+                if (c, r) in best_comp:
+                    targets.append((c, r))
 
-    cmds = [f"M {mids[-1][0]:.1f} {mids[-1][1]:.1f}"]
-    samples = []  # (cum_len, dx, dy)
-    cum_len = 0.0
-    substeps = 8
+    if len(targets) < 2:
+        return ""
 
-    for i in range(m):
-        ax, ay = mids[(i - 1) % m]
-        cx_p, cy_p = waypoints[i]
-        dx_p, dy_p = mids[i]
-        cmds.append(f"Q {cx_p:.1f} {cy_p:.1f} {dx_p:.1f} {dy_p:.1f}")
-        prev_x, prev_y = ax, ay
-        for s_i in range(1, substeps + 1):
-            u = s_i / substeps
-            omt = 1.0 - u
-            px = omt * omt * ax + 2 * omt * u * cx_p + u * u * dx_p
-            py = omt * omt * ay + 2 * omt * u * cy_p + u * u * dy_p
-            tx = 2 * omt * (cx_p - ax) + 2 * u * (dx_p - cx_p)
-            ty = 2 * omt * (cy_p - ay) + 2 * u * (dy_p - cy_p)
-            cum_len += math.hypot(px - prev_x, py - prev_y)
-            samples.append((cum_len, tx, ty))
-            prev_x, prev_y = px, py
-    cmds.append("Z")
-
-    total_len = max(cum_len, 1.0)
-    speed = 66.0  # smooth, calm swim speed (~32-40s full-calendar tour)
-    dur = max(28.0, round(total_len / speed, 1))
-
-    # Derive smooth pitch angles & facing flips from curve tangents
-    face_kt, face_vals = [], []
-    pitch_kt, pitch_vals = [], []
-    cur_face = 1 if (samples and samples[0][1] >= 0) else -1
-    last_face_t = -1.0
-    last_pitch_t = -1.0
-
-    for idx, (s_len, tx, ty) in enumerate(samples):
-        t_norm = min(1.0, max(0.0, s_len / total_len))
-        if idx == 0:
-            t_norm = 0.0
-        if abs(tx) > 1.2:
-            new_face = 1 if tx > 0 else -1
+    # Walk cell-by-cell: continue straight when clear; detour orthogonally via BFS around obstacles
+    tour = [targets[0]]
+    for tgt in targets[1:]:
+        cur = tour[-1]
+        if cur == tgt:
+            continue
+        dc = 1 if tgt[0] > cur[0] else (-1 if tgt[0] < cur[0] else 0)
+        dr = 1 if tgt[1] > cur[1] else (-1 if tgt[1] < cur[1] else 0)
+        # Try straight orthogonal move first if aligned and unblocked
+        if (dc == 0) != (dr == 0) and (cur[0] + dc, cur[1] + dr) == tgt:
+            tour.append(tgt)
         else:
-            new_face = cur_face
-        if not face_kt or (new_face != cur_face and t_norm > last_face_t + 1e-3):
-            cur_face = new_face
-            face_kt.append(t_norm)
-            face_vals.append(f"{cur_face} 1")
-            last_face_t = t_norm
+            seg = bfs_path(cur, tgt, detour_dirs)
+            if len(seg) > 1:
+                tour.extend(seg[1:])
 
-        ang = round(math.degrees(math.atan2(ty, max(abs(tx), 1.5))), 1)
-        ang = max(-42.0, min(42.0, ang))
-        if idx % 2 == 0 or idx == len(samples) - 1:
-            if t_norm > last_pitch_t + 1e-3:
-                pitch_kt.append(t_norm)
-                pitch_vals.append(f"{ang}")
-                last_pitch_t = t_norm
+    # Close the loop smoothly along valid adjacent grid cells back to start
+    back = bfs_path(tour[-1], tour[0], detour_dirs)
+    if len(back) > 1:
+        tour.extend(back[1:])
 
-    if face_kt[-1] < 1.0:
-        face_kt.append(1.0)
-        face_vals.append(face_vals[-1])
-    if pitch_kt[-1] < 1.0:
-        pitch_kt.append(1.0)
-        pitch_vals.append(pitch_vals[0])
+    # Convert grid cells to exact SVG pixel centers and collapse strictly collinear runs
+    pts = [(cx(c), cy(r)) for c, r in tour]
+    sim_pts = [pts[0]]
+    for pt in pts[1:]:
+        if len(sim_pts) >= 2:
+            x0, y0 = sim_pts[-2]
+            x1, y1 = sim_pts[-1]
+            x2, y2 = pt
+            if (abs(x0 - x1) < 1e-6 and abs(x1 - x2) < 1e-6) or (abs(y0 - y1) < 1e-6 and abs(y1 - y2) < 1e-6):
+                # Only collapse if continuing in the same direction (never collapse 180-deg U-turns)
+                if (x1 - x0) * (x2 - x1) >= 0 and (y1 - y0) * (y2 - y1) >= 0:
+                    sim_pts[-1] = pt
+                    continue
+        sim_pts.append(pt)
 
+    # Build strictly orthogonal path with small 2.2px fillets at 90-degree obstacle turns
+    cmds = [f"M {sim_pts[0][0]:.1f} {sim_pts[0][1]:.1f}"]
+    vert_s = [0.0]
+    rad = 2.2
+    total_len = 0.0
+    prev_end = sim_pts[0]
+
+    for i in range(1, len(sim_pts) - 1):
+        x0, y0 = sim_pts[i - 1]
+        x1, y1 = sim_pts[i]
+        x2, y2 = sim_pts[i + 1]
+        dx1, dy1 = x1 - x0, y1 - y0
+        dx2, dy2 = x2 - x1, y2 - y1
+        l1 = math.hypot(dx1, dy1)
+        l2 = math.hypot(dx2, dy2)
+        if l1 == 0 or l2 == 0:
+            vert_s.append(total_len)
+            continue
+        dot = (dx1 * dx2 + dy1 * dy2) / (l1 * l2)
+        if dot < -0.5:
+            # 180-degree reversal at boundary/obstacle: crisp cell-center turnaround
+            total_len += math.hypot(x1 - prev_end[0], y1 - prev_end[1])
+            cmds.append(f"L {x1:.1f} {y1:.1f}")
+            vert_s.append(total_len)
+            prev_end = (x1, y1)
+        else:
+            r_in = min(rad, l1 * 0.35)
+            r_out = min(rad, l2 * 0.35)
+            ax, ay = x1 - dx1 / l1 * r_in, y1 - dy1 / l1 * r_in
+            bx, by = x1 + dx2 / l2 * r_out, y1 + dy2 / l2 * r_out
+            total_len += math.hypot(ax - prev_end[0], ay - prev_end[1])
+            cmds.append(f"L {ax:.1f} {ay:.1f} Q {x1:.1f} {y1:.1f} {bx:.1f} {by:.1f}")
+            q_len = math.hypot(bx - ax, by - ay) * 1.11
+            vert_s.append(total_len + q_len * 0.5)
+            total_len += q_len
+            prev_end = (bx, by)
+
+    ex, ey = sim_pts[-1]
+    total_len += math.hypot(ex - prev_end[0], ey - prev_end[1])
+    cmds.append(f"L {ex:.1f} {ey:.1f}")
+    vert_s.append(total_len)
+    total_len = max(total_len, 1.0)
+
+    speed = 112.0  # ~7.7 cells/sec: smooth, steady traversal across all 53 weeks without lingering
+    dur = max(24.0, round(total_len / speed, 1))
+
+    # Orientation per straight segment: RIGHT (1 1, 0°), LEFT (-1 1, 0°), DOWN (1 1, 90°), UP (1 1, -90°)
+    scales = []
+    rotates = []
+    for i in range(1, len(sim_pts)):
+        t_start = vert_s[i - 1] / total_len
+        dx = sim_pts[i][0] - sim_pts[i - 1][0]
+        dy = sim_pts[i][1] - sim_pts[i - 1][1]
+        if abs(dx) >= abs(dy):
+            sc = "1 1" if dx >= 0 else "-1 1"
+            ang = "0"
+        else:
+            sc = "1 1"
+            ang = "90" if dy > 0 else "-90"
+        scales.append((t_start, sc))
+        rotates.append((t_start, ang))
+
+    def fmt_kt(seq):
+        return ";".join(f"{v:.4f}" for v in seq)
+
+    def build_discrete(events):
+        kt, vals = [], []
+        last_t = -1.0
+        for t_norm, v in events:
+            nt = min(1.0, max(0.0, t_norm))
+            if not kt:
+                kt.append(0.0)
+                vals.append(v)
+                last_t = 0.0
+            elif nt <= last_t + 1e-4:
+                vals[-1] = v
+            elif v != vals[-1]:
+                kt.append(nt)
+                vals.append(v)
+                last_t = nt
+        if kt[-1] < 1.0:
+            kt.append(1.0)
+            vals.append(vals[-1])
+        return fmt_kt(kt), ";".join(vals)
+
+    scale_kt, scale_vals = build_discrete(scales)
+    rot_kt, rot_vals = build_discrete(rotates)
     path_str = " ".join(cmds)
-    face_kt_str = ";".join(f"{v:.4f}" for v in face_kt)
-    face_val_str = ";".join(face_vals)
-    pitch_kt_str = ";".join(f"{v:.4f}" for v in pitch_kt)
-    pitch_val_str = ";".join(pitch_vals)
 
-    # Larger, higher-visibility ~20 x 12 px fish with crisp paper rim so cells show cleanly underneath
+    # Larger, clearly visible ~20 x 12 px fish matching the existing paper/ink/blue aesthetic
     return (
         f'<g id="fish" opacity="0">'
-        f'<animate attributeName="opacity" from="0" to="0.92" dur="0.7s" begin="1.6s" fill="freeze"/>'
+        f'<animate attributeName="opacity" from="0" to="0.92" dur="0.6s" begin="1.6s" fill="freeze"/>'
         f'<animateMotion path="{path_str}" calcMode="paced" dur="{dur}s" begin="1.6s" repeatCount="indefinite" rotate="0"/>'
         f'<g>'
-        f'<animateTransform attributeName="transform" type="scale" values="{face_val_str}" '
-        f'keyTimes="{face_kt_str}" calcMode="discrete" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="scale" values="{scale_vals}" '
+        f'keyTimes="{scale_kt}" calcMode="discrete" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
         f'<g>'
-        f'<animateTransform attributeName="transform" type="rotate" values="{pitch_val_str}" '
-        f'keyTimes="{pitch_kt_str}" calcMode="linear" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="rotate" values="{rot_vals}" '
+        f'keyTimes="{rot_kt}" calcMode="discrete" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
         f'<g>'
         f'<animateTransform attributeName="transform" type="translate" '
-        f'values="0 -0.7;0 0.7;0 -0.7" dur="1.5s" repeatCount="indefinite"/>'
+        f'values="0 -0.5;0 0.5;0 -0.5" dur="1.4s" repeatCount="indefinite"/>'
         f'<path d="M -4.2 0 L -10.2 -4.8 Q -8.0 0 -10.2 4.8 Z" fill="{INK_SOFT}" stroke="{PAPER}" stroke-width="0.7" stroke-linejoin="round">'
         f'<animateTransform attributeName="transform" type="rotate" '
         f'values="-18 -4.2 0;18 -4.2 0;-18 -4.2 0" dur="0.45s" repeatCount="indefinite"/>'
@@ -799,6 +896,8 @@ def heatmap(data):
     lead = (first.weekday() + 1) % 7  # sunday = 0
     cell, step, gx, gy = 11.8, 14.6, 68, 104
     ncols = (len(days) + lead + 6) // 7
+    valid = [[False] * 7 for _ in range(ncols)]
+    blocked = [[False] * 7 for _ in range(ncols)]
     cells, months, seen = [], [], set()
     for i, day in enumerate(days):
         k = i + lead
@@ -808,6 +907,8 @@ def heatmap(data):
             seen.add((date.year, date.month))
             months.append((col, date.strftime("%b")))
         c = day["count"]
+        valid[col][row] = True
+        blocked[col][row] = (c > 0)
         delay = 0.8 + col * 0.02 + row * 0.015
         plural = "s" if c != 1 else ""
         cells.append(
@@ -838,7 +939,7 @@ def heatmap(data):
         for i, c in enumerate(BLUE)
     )
     h = round(legend_y + 32)
-    fish_svg = build_heatmap_fish(ncols, gx, gy, cell, step)
+    fish_svg = build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step)
     rng = data["range"]
     body = f"""
 <rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
