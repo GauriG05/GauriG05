@@ -1,0 +1,7 @@
+
+# Generated heatmap files
+heatmap-stashed.svg
+heatmap-upstream.svg
+
+# Python cache
+scripts/__pycache__/
