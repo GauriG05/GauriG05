@@ -307,18 +307,26 @@ def activity(data):
                               f'{data["total_contributions"]:,} contributions in the last year, {cs}-day streak'))
 
 
-# ---- 4 · repo cards -----------------------------------------------------------
+# ---- 4 · repo & project cards --------------------------------------------------
 REPO_W, REPO_H = 880 / 3 - 8, 176
 REPOS = [
     ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", "Python", TECH),
     ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", "Python", STUDIO),
     ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", "TypeScript", LEARN),
 ]
+EXTRA_PROJECTS = [
+    ("proj-anant-residency.svg", "Anant Residency", "Next.js & Supabase property platform with rent/electricity ledgers, OCR, and offline sync.", "Next.js  ·  Supabase", TECH, None),
+    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Browser automation hub with Express, WebSockets, and Playwright human-in-the-loop safety.", "Node.js  ·  Playwright", STUDIO, None),
+    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", "n8n", LEARN, "gauri-n8n-workflows"),
+]
 
 
-def repo_card(i, name, desc, lang, color, stars):
-    delay = 4.6 + i * 0.12
-    meta = f"{lang}  ·  ★ {stars}" if stars else f"{lang}  ·  live"
+def repo_card(i, name, desc, lang, color, stars=None, out_name=None, delay_base=4.6):
+    delay = delay_base + i * 0.12
+    if stars is None:
+        meta = lang if "·" in lang else f"{lang}  ·  live"
+    else:
+        meta = f"{lang}  ·  ★ {stars}" if stars else f"{lang}  ·  live"
     body = f"""
 <rect width="{REPO_W}" height="{REPO_H}" rx="14" fill="{PAPER}"/>
 <g class="r" {d(delay)}>
@@ -328,17 +336,64 @@ def repo_card(i, name, desc, lang, color, stars):
   <text x="24" y="{REPO_H - 24}" font-family="{MONO}" font-size="12" fill="{MUTED}">{escape(meta)}</text>
 </g>
 """
-    write(f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"], f"{name}: {desc}",
-                                  left=4 * i, right=8 - 4 * i))
+    write(out_name or f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"], f"{name}: {desc}",
+                                              left=4 * i, right=8 - 4 * i))
 
 
-def section_title(text, italic, theme):
+def about_card():
+    h = 200
+    body = f"""
+<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
+<g class="f" {d(3.8)}>
+  <rect x="40" y="36" width="8" height="8" rx="2" fill="{TECH}"/>
+  <text x="58" y="44" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER  ·  GEN AI ENGINEER</text>
+</g>
+<text class="r" {d(3.9)} x="40" y="92" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
+<g class="r" {d(4.05)}>
+  {text_lines(40, 126, ["Gauri Tanaji Gaikwad — building agentic RAG systems, conversational AI", "assistants, and automated pipelines across Python, TypeScript, and n8n."], 22, f'font-family="{SANS}" font-size="15" fill="{INK_SOFT}"')}
+</g>
+<rect class="f" {d(4.1)} x="40" y="162" width="{W - 80}" height="1" fill="{RULE}"/>
+<text class="f" {d(4.15)} x="40" y="184" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">GAURIG05  ·  AGENTIC RAG  ·  LLM APPLICATIONS  ·  WORKFLOW AUTOMATION</text>
+"""
+    write("about.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
+                           "About Gauri Tanaji Gaikwad: AI Engineer and Gen AI Engineer building agentic RAG systems and workflow automations."))
+
+
+def stack_card():
+    rows = [
+        ("AI &amp; ML", "Python, NumPy, Pandas, Scikit-learn, TensorFlow, PyTorch", TECH),
+        ("GENERATIVE AI", "LLMs, RAG, LangChain, Hugging Face, Vector Databases, Prompt Engineering", STUDIO),
+        ("BACKEND &amp; APIS", "FastAPI, Flask, REST APIs, Node.js", LEARN),
+        ("FRONTEND", "React, TypeScript, JavaScript, HTML5, CSS3", TECH),
+        ("DATABASES", "SQL, PostgreSQL, Supabase", STUDIO),
+        ("TOOLS &amp; PLATFORMS", "Git, GitHub, Docker, VS Code", LEARN),
+    ]
+    row_h = 38
+    h = 44 + len(rows) * row_h
+    items = []
+    for idx, (cat, techs, col) in enumerate(rows):
+        y = 40 + idx * row_h
+        items.append(
+            f'<g class="r" {d(4.0 + idx * 0.06)}>'
+            f'<rect x="40" y="{y - 8}" width="7" height="7" rx="1.5" fill="{col}"/>'
+            f'<text x="56" y="{y}" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">{cat}</text>'
+            f'<text x="248" y="{y}" font-family="{SANS}" font-size="14" fill="{INK}">{escape(techs)}</text>'
+            f'</g>'
+        )
+        if idx < len(rows) - 1:
+            items.append(f'<rect class="f" {d(4.0)} x="40" y="{y + 15}" width="{W - 80}" height="1" fill="{RULE}"/>')
+    body = f'<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>' + "".join(items)
+    write("stack.svg", svg(W, h, body, ["sans", "mono"],
+                           "Tech Stack: AI & ML, Generative AI, Backend & APIs, Frontend, Databases, Tools & Platforms."))
+
+
+def section_title(text, italic, theme, slug="coding", delay=4.4):
     fg = "#e6edf3" if theme == "dark" else INK
     body = (
-        f'<text class="r" {d(4.4)} x="2" y="46" font-family="{SERIF}" font-size="34" fill="{fg}">{escape(text)} '
+        f'<text class="r" {d(delay)} x="2" y="46" font-family="{SERIF}" font-size="34" fill="{fg}">{escape(text)} '
         f'<tspan font-style="italic">{escape(italic)}</tspan></text>'
     )
-    write(f"title-coding-{theme}.svg", svg(W, 64, body, ["serif", "serif-i"], f"{text} {italic}", bottom=0))
+    write(f"title-{slug}-{theme}.svg", svg(W, 64, body, ["serif", "serif-i"], f"{text} {italic}", bottom=0))
 
 
 # ---- 5 · blue contribution graph -----------------------------------------------
@@ -396,11 +451,12 @@ def heatmap(data):
 
 
 def repo_stars():
-    stars = {}
+    stars = {"gauri-n8n-workflows": 1}
     try:
         import requests
 
-        for name, *_ in REPOS:
+        names = [name for name, *_ in REPOS] + ["gauri-n8n-workflows"]
+        for name in names:
             r = requests.get(f"https://api.github.com/repos/{USERNAME}/{name}", timeout=10)
             if r.ok:
                 stars[name] = r.json().get("stargazers_count", 0)
@@ -426,17 +482,28 @@ def project_count():
 if __name__ == "__main__":
     data = json.load(open(DATA, encoding="utf-8"))
     hero()
-    projects = project_count()
-    tile("build", "BUILD", TECH, "#ffffff", str(projects), "projects",
+    tile("build", "BUILD", TECH, "#ffffff", str(project_count()), "projects",
          "Agentic RAG systems, conversational AI, and workflow automation.", 3.1, 0)
     tile("brand", "AUTOMATE", STUDIO, "#ffffff", str(WORKFLOW_COUNT), "workflows",
          "n8n pipelines for invoices, support, content, and RAG retrieval.", 3.35, 1)
     tile("learn", "ACTIVE", LEARN, INK, str(data["active_days"]), "days",
          "Days with GitHub contributions recorded over the last 12 months.", 3.6, 2)
     activity(data)
+    about_card()
+    stack_card()
     stars = repo_stars()
     for i, (name, desc, lang, color) in enumerate(REPOS):
         repo_card(i, name, desc, lang, color, stars.get(name))
-    section_title("What I'm", "coding", "dark")
-    section_title("What I'm", "coding", "light")
+    for i, (out_name, name, desc, lang, color, star_key) in enumerate(EXTRA_PROJECTS):
+        repo_card(i, name, desc, lang, color, stars.get(star_key) if star_key else None, out_name=out_name, delay_base=4.95)
+    for slug, t1, t2, dl in [
+        ("contributions", "GitHub", "contributions", 0.7),
+        ("stats", "GitHub", "statistics", 1.8),
+        ("about", "About", "me", 3.7),
+        ("stack", "Tech", "stack", 3.9),
+        ("coding", "Featured", "projects", 4.4),
+        ("connect", "Connect", "with me", 5.2),
+    ]:
+        section_title(t1, t2, "dark", slug=slug, delay=dl)
+        section_title(t1, t2, "light", slug=slug, delay=dl)
     heatmap(data)
