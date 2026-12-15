@@ -445,23 +445,62 @@ def repo_card(i, name, tagline, lang, color, stars=None, out_name=None, delay_ba
                                               left=4 * i, right=8 - 4 * i))
 
 
+def about_icon(kind, color):
+    """Crisp 12x12 vector icons for About Me personality pills."""
+    icons = {
+        "drawing": f'<path d="M2 10 L2.6 7.4 L8.4 1.6 L10.4 3.6 L4.6 9.4 Z M7.4 2.6 L9.4 4.6" stroke="{color}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+        "dancing": f'<path d="M1.5 7.5 Q4 3.5 6 6.5 T10.5 4.5" stroke="{color}" stroke-width="1.35" stroke-linecap="round" fill="none"/>',
+        "acting": f'<circle cx="6" cy="6" r="4.5" stroke="{color}" stroke-width="1.25" fill="none"/><path d="M4.2 7.2 Q6 8.8 7.8 7.2" stroke="{color}" stroke-width="1.2" stroke-linecap="round" fill="none"/><circle cx="4.6" cy="4.8" r="0.6" fill="{color}"/><circle cx="7.4" cy="4.8" r="0.6" fill="{color}"/>',
+        "music": f'<path d="M4.5 9.2 V3.2 L10 2.2 V8.2" stroke="{color}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="3.3" cy="9.2" r="1.4" fill="{color}"/><circle cx="8.8" cy="8.2" r="1.4" fill="{color}"/>',
+        "travel": f'<path d="M1.5 6.2 L10.5 2 L7.2 10.5 L5.6 6.8 Z" stroke="{color}" stroke-width="1.25" stroke-linejoin="round" fill="none"/>',
+        "ambitious": f'<path d="M2 9.5 L5.2 6.3 L7.4 8.2 L10 2.8 M7.2 2.8 H10 V5.6" stroke="{color}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+        "solver": f'<circle cx="6" cy="4.8" r="2.8" stroke="{color}" stroke-width="1.25" fill="none"/><path d="M4.6 8.6 H7.4 M5 10.2 H7" stroke="{color}" stroke-width="1.25" stroke-linecap="round"/>',
+    }
+    return icons[kind]
+
+
 def about_card():
-    h = 192
+    h = 216
+    traits = [
+        ("Drawing", "drawing", STUDIO),
+        ("Dancing", "dancing", TECH),
+        ("Acting", "acting", "#a87400"),
+        ("Music", "music", TECH),
+        ("Travel", "travel", STUDIO),
+        ("Ambitious", "ambitious", TECH),
+        ("Problem Solver", "solver", "#a87400"),
+    ]
+    pills_svg = []
+    px = 148.0
+    py = 169.0
+    for label, icon_kind, col in traits:
+        tw = measure_sans(label, 12.0)
+        pw = round(tw + 32, 1)
+        pills_svg.append(
+            f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="26" rx="7" fill="#ffffff" stroke="{RULE}" stroke-width="1"/>'
+            f'<g transform="translate({px + 9:.1f} {py + 7:.1f})">{about_icon(icon_kind, col)}</g>'
+            f'<text x="{px + 25:.1f}" y="{py + 17.2:.1f}" font-family="{SANS}" font-size="12" fill="{INK_SOFT}">{escape(label)}</text>'
+        )
+        px += pw + 8
+
     body = f"""
 <rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
 <g class="f" {d(0.8)}>
   <rect x="40" y="34" width="8" height="8" rx="2" fill="{TECH}"/>
-  <text x="58" y="42" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">ABOUT ME  ·  FOCUS &amp; APPROACH</text>
+  <text x="58" y="42" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER  ·  GENAI ENGINEER  ·  AI &amp; DATA SCIENCE</text>
 </g>
 <text class="r" {d(0.9)} x="40" y="88" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
 <g class="r" {d(1.05)}>
-  {text_lines(40, 122, ["Focused on reliable LLM orchestration, vector retrieval, and production APIs—", "bridging Data Science foundations with full-stack TypeScript &amp; Python delivery."], 22, f'font-family="{SANS}" font-size="15" fill="{INK_SOFT}"')}
+  {text_lines(40, 118, ["Building agentic RAG systems, conversational AI agents, workflow automation, and", "full-stack AI applications—driven by curiosity, debugging, and creative problem-solving."], 21, f'font-family="{SANS}" font-size="14.5" fill="{INK_SOFT}"')}
 </g>
-<rect class="f" {d(1.1)} x="40" y="156" width="{W - 80}" height="1" fill="{RULE}"/>
-<text class="f" {d(1.15)} x="40" y="177" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">AI &amp; DATA SCIENCE  ·  LLM ORCHESTRATION  ·  FULL-STACK GEN AI</text>
+<rect class="f" {d(1.1)} x="40" y="154" width="{W - 80}" height="1" fill="{RULE}"/>
+<g class="f" {d(1.15)}>
+  <text x="40" y="186" font-family="{MONO}" font-size="11" letter-spacing="0.8" fill="{MUTED}">BEYOND CODE</text>
+  {''.join(pills_svg)}
+</g>
 """
     write("about.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                           "About Gauri Tanaji Gaikwad: Turning unstructured data into intelligent workflows."))
+                           "About Gauri Tanaji Gaikwad: AI Engineer & GenAI Engineer turning unstructured data into intelligent workflows."))
 
 
 def stack_icon(kind, stroke_color):

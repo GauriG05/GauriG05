@@ -6,10 +6,16 @@
 <div align="center">
 <a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad — AI Engineer & Gen AI Engineer building agentic RAG systems, conversational AI agents, and n8n workflow automations." /></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-about-dark.svg" /><img src="./cards/title-about-light.svg" width="100%" alt="About me" /></picture><br>
-<img src="./cards/about.svg" width="100%" alt="About Gauri Tanaji Gaikwad — Turning unstructured data into intelligent workflows with reliable LLM orchestration and full-stack delivery." />
+<img src="./cards/about.svg" width="100%" alt="About Gauri Tanaji Gaikwad — AI Engineer & GenAI Engineer turning unstructured data into intelligent workflows, blending technical problem-solving with Drawing, Dancing, Acting, Music, Travel, and Ambition." />
 </div>
 
-I'm **Gauri Tanaji Gaikwad**, an **AI &amp; Data Science** practitioner and **Gen AI Engineer** shipping retrieval pipelines, autonomous task agents, and full-stack AI web products.
+I am a technically driven **AI &amp; GenAI Engineer** with an **AI &amp; Data Science** background, a creative personality, an ambitious mindset, a passion for solving problems, and an enthusiasm for exploring the world.
+
+| Technical Side | Personal Side |
+| :--- | :--- |
+| **Engineering &amp; Problem-Solving:** Passionate about solving real-world problems—debugging bottlenecks, analyzing systems, and designing intelligent solutions. | **Creative Expression:** Expressive, artistic, and confident through **🎨 Drawing**, **💃 Dancing**, and **🎭 Acting**. |
+| **AI, GenAI &amp; Automation:** Building agentic RAG systems, conversational AI agents, workflow automation, and full-stack AI applications. | **Music &amp; Exploration:** **🎵 Music Enthusiast** and **✈️ Travel Lover** energized by discovering new places, cultures, and experiences. |
+| **Continuous Growth:** Always eager to explore new technologies, sharpen engineering craft, and deliver practical impact. | **Mindset &amp; Drive:** **🚀 Ambitious &amp; Goal-Oriented** and a **💡 Curious Problem Solver** continuously working toward bigger goals. |
 
 <div align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-contributions-dark.svg" /><img src="./cards/title-contributions-light.svg" width="100%" alt="GitHub contributions" /></picture><br>
