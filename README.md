@@ -6,8 +6,7 @@
 <div align="center">
 <a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad. AI Engineer / Gen AI Engineer. I build agentic RAG systems, conversational AI agents, and n8n workflow automations." /></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-contributions-dark.svg" /><img src="./cards/title-contributions-light.svg" width="100%" alt="GitHub contributions" /></picture><br>
-<img src="./cards/heatmap.svg" width="100%" alt="Gauri's contribution graph, in blue, refreshed daily" /><br>
-<img src="./contrib-heatmap.svg" width="100%" alt="Contribution heatmap with animated fish swimming randomly through blank cells" /><br>
+<img src="./cards/heatmap.svg" width="100%" alt="Gauri's contribution graph, in blue, with animated fish swimming through empty cells" /><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-stats-dark.svg" /><img src="./cards/title-stats-light.svg" width="100%" alt="GitHub statistics" /></picture><br>
 <img src="./cards/activity.svg" width="100%" alt="Contributions in the last 12 months, by month, with streak and busiest day" /><br>
 <a href="https://github.com/GauriG05?tab=repositories"><img src="./cards/build.svg" width="33.333%" alt="BUILD: 5 projects" /></a><a href="https://github.com/GauriG05/gauri-n8n-workflows"><img src="./cards/brand.svg" width="33.333%" alt="AUTOMATE: 5 workflows" /></a><a href="https://github.com/GauriG05"><img src="./cards/learn.svg" width="33.333%" alt="ACTIVE: active days" /></a><br>
