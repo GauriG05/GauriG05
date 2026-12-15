@@ -330,30 +330,14 @@ THEME_TOKENS = {
         "divider": PAPER_DEEP,
         "pill_bg": "#ffffff",
         "pill_border": RULE,
-        "pill_text": "#2c2c2e",
+        "pill_text": INK_SOFT,
         "ink": INK,
         "ink_soft": INK_SOFT,
         "muted": MUTED,
         "accents": {
-            TECH: ("#e4e9fc", "#c2cffc", "#2f55ff"),
-            STUDIO: ("#fce6e4", "#f8c4bf", "#ef3b2d"),
-            LEARN: ("#fdf4d7", "#f3de96", "#a87400"),
-        },
-    },
-    "dark": {
-        "card_bg": "#161b22",
-        "card_border": "#30363d",
-        "divider": "#21262d",
-        "pill_bg": "#0d1117",
-        "pill_border": "#30363d",
-        "pill_text": "#c9d1d9",
-        "ink": "#e6edf3",
-        "ink_soft": "#b1bac4",
-        "muted": "#8b949e",
-        "accents": {
-            TECH: ("#18243d", "#263c66", "#58a6ff"),
-            STUDIO: ("#331c1e", "#572b2e", "#ff7b72"),
-            LEARN: ("#2e2614", "#4d3f1d", "#f2cc60"),
+            TECH: ("#e7ecff", "#c7d2ff", TECH, TECH),
+            STUDIO: ("#fde8e6", "#f8c8c3", STUDIO, STUDIO),
+            LEARN: ("#fff6d6", "#f5df8c", INK, LEARN),
         },
     },
 }
@@ -423,9 +407,9 @@ def repo_card(i, name, tagline, lang, color, stars=None, out_name=None, delay_ba
     )
     if is_live:
         top_badge = (
-            f'<rect x="{REPO_W - 76:.1f}" y="22" width="52" height="20" rx="10" fill="#e3f5eb" stroke="#b3e2c7" stroke-width="1"/>'
-            f'<circle class="live" cx="{REPO_W - 65:.1f}" cy="32" r="2.8" fill="#16a34a"/>'
-            f'<text x="{REPO_W - 58:.1f}" y="36" font-family="{MONO}" font-size="10" fill="#15803d">LIVE</text>'
+            f'<rect x="{REPO_W - 76:.1f}" y="22" width="52" height="20" rx="10" fill="#e7ecff" stroke="#c7d2ff" stroke-width="1"/>'
+            f'<rect class="live" x="{REPO_W - 67:.1f}" y="29" width="6" height="6" rx="1.5" fill="{TECH}"/>'
+            f'<text x="{REPO_W - 56:.1f}" y="35.5" font-family="{MONO}" font-size="10" fill="{TECH}">LIVE</text>'
         )
     else:
         top_badge = f'<text class="nu" style="animation-delay:{delay + 0.6:.2f}s" x="{REPO_W - 24:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="13" fill="{MUTED}">&#8599;</text>'
@@ -464,11 +448,11 @@ def about_card():
     traits = [
         ("Drawing", "drawing", STUDIO),
         ("Dancing", "dancing", TECH),
-        ("Acting", "acting", "#a87400"),
+        ("Acting", "acting", INK),
         ("Music", "music", TECH),
         ("Travel", "travel", STUDIO),
         ("Ambitious", "ambitious", TECH),
-        ("Problem Solver", "solver", "#a87400"),
+        ("Problem Solver", "solver", INK),
     ]
     pills_svg = []
     px = 148.0
@@ -541,8 +525,8 @@ def stack_icon(kind, stroke_color):
     return icons[kind]
 
 
-def stack_card(theme="light"):
-    t = THEME_TOKENS[theme]
+def stack_card():
+    t = THEME_TOKENS["light"]
     categories = [
         ("01", "AI & ML", ["Python", "NumPy", "Pandas", "Scikit-learn", "TensorFlow", "PyTorch"], TECH, "ai_ml"),
         ("02", "Generative AI", ["LLMs", "RAG", "LangChain", "Hugging Face", "Vector Databases", "Prompt Engineering"], STUDIO, "genai"),
@@ -558,14 +542,14 @@ def stack_card(theme="light"):
     # Pre-render pill blocks to calculate exact row heights cleanly
     rendered = []
     for idx, (num, title, techs, accent_key, icon_kind) in enumerate(categories):
-        badge_bg, badge_border, accent_fg = t["accents"][accent_key]
+        badge_bg, badge_border, icon_fg, dot_fg = t["accents"][accent_key]
         pills_svg, rows_used = render_pills(
             techs, pad_x, 68, inner_w,
             bg=t["pill_bg"], border=t["pill_border"], fg=t["pill_text"],
             font_family=SANS, font_size=12.5, pill_h=26, pad_x=10, gap_x=7, gap_y=8,
-            dot_color=accent_fg,
+            dot_color=dot_fg,
         )
-        rendered.append((idx, num, title, len(techs), badge_bg, badge_border, accent_fg, icon_kind, pills_svg, rows_used))
+        rendered.append((idx, num, title, len(techs), badge_bg, badge_border, icon_fg, icon_kind, pills_svg, rows_used))
 
     # Equalize height per pair row (2 columns x 3 rows)
     row_heights = []
@@ -577,7 +561,7 @@ def stack_card(theme="light"):
     total_h = sum(row_heights) + GAP * 2
 
     cards = []
-    for idx, num, title, count, badge_bg, badge_border, accent_fg, icon_kind, pills_svg, _ in rendered:
+    for idx, num, title, count, badge_bg, badge_border, icon_fg, icon_kind, pills_svg, _ in rendered:
         r_idx, c_idx = divmod(idx, 2)
         x = c_idx * (card_w + GAP)
         y = row_y[r_idx]
@@ -587,7 +571,7 @@ def stack_card(theme="light"):
             f'<g class="r" {d(4.0 + idx * 0.06)}>'
             f'<rect x="0.5" y="0.5" width="{card_w - 1:.1f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>'
             f'<rect x="{pad_x}" y="18" width="30" height="30" rx="8" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>'
-            f'<g transform="translate({pad_x + 7} 25)">{stack_icon(icon_kind, accent_fg)}</g>'
+            f'<g transform="translate({pad_x + 7} 25)">{stack_icon(icon_kind, icon_fg)}</g>'
             f'<text x="{pad_x + 40}" y="38" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{t["ink"]}">{escape(title)}</text>'
             f'<text x="{card_w - pad_x}" y="37" text-anchor="end" font-family="{MONO}" font-size="11" letter-spacing="0.6" fill="{t["muted"]}">{num} · {count}</text>'
             f'<rect x="{pad_x}" y="56" width="{inner_w:.1f}" height="1" fill="{t["divider"]}"/>'
@@ -595,10 +579,9 @@ def stack_card(theme="light"):
             f'</g></g>'
         )
 
-    out_name = "stack.svg" if theme == "light" else "stack-dark.svg"
-    write(out_name, svg(W, total_h, "".join(cards), ["sans", "sans-b", "mono"],
-                        "Tech Stack: AI & ML, Generative AI, Backend & APIs, Frontend, Databases, Tools & Platforms.",
-                        bottom=GAP))
+    write("stack.svg", svg(W, total_h, "".join(cards), ["sans", "sans-b", "mono"],
+                           "Tech Stack: AI & ML, Generative AI, Backend & APIs, Frontend, Databases, Tools & Platforms.",
+                           bottom=GAP))
 
 
 def connect_icon(kind, color):
@@ -632,8 +615,8 @@ CONNECT_CARDS = [
 ]
 
 
-def connect_cards(theme="light"):
-    t = THEME_TOKENS[theme]
+def connect_cards():
+    t = THEME_TOKENS["light"]
     cw = 880 / 3 - 8  # 285.333 matching 3-column grid
     ch = 96
     extra_css = (
@@ -641,22 +624,22 @@ def connect_cards(theme="light"):
         "svg:hover .conn-box{stroke-opacity:.9}"
     )
     for idx, (slug, name, subtitle, tag, accent_key, icon_kind, pos) in enumerate(CONNECT_CARDS):
-        badge_bg, badge_border, accent_fg = t["accents"][accent_key]
+        badge_bg, badge_border, icon_fg, _ = t["accents"][accent_key]
         delay = 5.3 + idx * 0.08
         body = f"""
 <g class="r" {d(delay)}>
   <rect class="conn-box" x="0.5" y="0.5" width="{cw - 1:.3f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>
   <rect x="20" y="20" width="36" height="36" rx="9" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>
-  <g transform="translate(28 28)">{connect_icon(icon_kind, accent_fg)}</g>
+  <g transform="translate(28 28)">{connect_icon(icon_kind, icon_fg)}</g>
   <text x="68" y="35" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{t["ink"]}">{escape(name)}</text>
-  <text x="68" y="51" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{accent_fg}">{escape(tag)}</text>
+  <text x="68" y="51" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{icon_fg}">{escape(tag)}</text>
   <rect x="{cw - 44:.1f}" y="22" width="26" height="26" rx="8" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
-  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 31:.1f}" y="39.5" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{accent_fg}">&#8599;</text>
+  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 31:.1f}" y="39.5" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{icon_fg}">&#8599;</text>
   <text x="20" y="78" font-family="{MONO}" font-size="11.5" fill="{t["muted"]}">{escape(subtitle)}</text>
 </g>
 """
         write(
-            f"connect-{slug}-{theme}.svg",
+            f"connect-{slug}.svg",
             svg(cw, ch, body, ["sans", "sans-b", "mono"], f"{name}: {subtitle}",
                 extra_css=extra_css, left=4 * pos, right=8 - 4 * pos, bottom=GAP),
         )
@@ -974,15 +957,13 @@ if __name__ == "__main__":
          "Days with GitHub contributions recorded over the last 12 months.", 3.6, 2)
     activity(data)
     about_card()
-    stack_card("light")
-    stack_card("dark")
+    stack_card()
     stars = repo_stars()
     for i, (name, desc, stack, color, is_live) in enumerate(REPOS):
         repo_card(i, name, desc, stack, color, stars.get(name), is_live=is_live)
     for i, (out_name, name, desc, stack, color, star_key, is_live) in enumerate(EXTRA_PROJECTS):
         repo_card(i, name, desc, stack, color, stars.get(star_key) if star_key else None, out_name=out_name, delay_base=4.95, is_live=is_live)
-    connect_cards("light")
-    connect_cards("dark")
+    connect_cards()
     for slug, t1, t2, dl in [
         ("about", "About", "me", 0.7),
         ("contributions", "GitHub", "contributions", 1.1),
