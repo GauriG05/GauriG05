@@ -311,34 +311,57 @@ def activity(data):
 
 
 # ---- 4 · repo & project cards --------------------------------------------------
-REPO_W, REPO_H = 880 / 3 - 8, 148
+REPO_W, REPO_H = 880 / 3 - 8, 186
 REPOS = [
-    ("industrialops-ai", "Industrial Service Intelligence", "Python", TECH, False),
-    ("niel-industrial-ai", "Equipment Spec & Support AI", "Python", STUDIO, False),
-    ("Figmentaa", "Conversational Discovery Agent", "TypeScript", LEARN, True),
+    ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", ["Python", "RAG", "Automation"], TECH, False),
+    ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", ["Python", "Agentic RAG"], STUDIO, False),
+    ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", ["TypeScript", "RAG", "n8n", "Supabase"], LEARN, True),
 ]
 EXTRA_PROJECTS = [
-    ("proj-anant-residency.svg", "Anant Residency", "Property & Ledger Platform", "Next.js", TECH, None, False),
-    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Real-Time Booking Hub", "Node.js", STUDIO, None, False),
-    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "Workflow Automation Suite", "n8n", LEARN, "gauri-n8n-workflows", False),
+    ("proj-anant-residency.svg", "Anant Residency", "Next.js & Supabase property platform with rent ledgers, OCR, and offline sync.", ["Next.js", "Supabase", "OCR"], STUDIO, None, False),
+    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Playwright & WebSocket booking hub with human-in-the-loop payment safety.", ["Node.js", "Playwright", "WebSocket"], LEARN, None, False),
+    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", ["n8n", "LLMs", "RAG"], TECH, "gauri-n8n-workflows", False),
 ]
 
-THEME_TOKENS = {
-    "light": {
-        "card_bg": PAPER,
-        "card_border": RULE,
-        "divider": PAPER_DEEP,
+CARD_THEMES = {
+    TECH: {
+        "bg0": "#eef3ff",
+        "bg1": "#f7f9ff",
+        "border": "#c5d3ff",
+        "divider": "#d8e2ff",
         "pill_bg": "#ffffff",
-        "pill_border": RULE,
-        "pill_text": INK_SOFT,
-        "ink": INK,
-        "ink_soft": INK_SOFT,
-        "muted": MUTED,
-        "accents": {
-            TECH: ("#e7ecff", "#c7d2ff", TECH, TECH),
-            STUDIO: ("#fde8e6", "#f8c8c3", STUDIO, STUDIO),
-            LEARN: ("#fff6d6", "#f5df8c", INK, LEARN),
-        },
+        "pill_border": "#cad7ff",
+        "badge_bg": "#e1e9ff",
+        "badge_border": "#b9cbff",
+        "accent": TECH,
+        "icon_fg": TECH,
+        "ring_opacity": "0.10",
+    },
+    STUDIO: {
+        "bg0": "#fff0ef",
+        "bg1": "#fff8f7",
+        "border": "#f8c7c3",
+        "divider": "#fadbda",
+        "pill_bg": "#ffffff",
+        "pill_border": "#f7cbc7",
+        "badge_bg": "#fde2e0",
+        "badge_border": "#f5b8b3",
+        "accent": STUDIO,
+        "icon_fg": STUDIO,
+        "ring_opacity": "0.10",
+    },
+    LEARN: {
+        "bg0": "#fff8e1",
+        "bg1": "#fffdf4",
+        "border": "#f2da83",
+        "divider": "#f6e6aa",
+        "pill_bg": "#ffffff",
+        "pill_border": "#f0d77d",
+        "badge_bg": "#fdf0c2",
+        "badge_border": "#ebd06b",
+        "accent": LEARN,
+        "icon_fg": INK,
+        "ring_opacity": "0.18",
     },
 }
 
@@ -382,7 +405,7 @@ def render_pills(pills, x0, y0, max_w, bg, border, fg, font_family=SANS, font_si
         )
         tx = cx + pad_x
         if dot_color:
-            out.append(f'<circle cx="{cx + pad_x + 2.5:.1f}" cy="{cy + pill_h / 2:.1f}" r="2.5" fill="{dot_color}" opacity="0.85"/>')
+            out.append(f'<circle cx="{cx + pad_x + 2.5:.1f}" cy="{cy + pill_h / 2:.1f}" r="2.5" fill="{dot_color}" opacity="0.9"/>')
             tx += dot_w
         out.append(
             f'<text x="{tx:.1f}" y="{cy + pill_h * 0.67:.1f}" font-family="{font_family}" '
@@ -392,52 +415,79 @@ def render_pills(pills, x0, y0, max_w, bg, border, fg, font_family=SANS, font_si
     return "".join(out), rows_used
 
 
-def repo_card(i, name, tagline, lang, color, stars=None, out_name=None, delay_base=4.6, is_live=False):
+def repo_card(i, name, desc, stack, color, stars=None, out_name=None, delay_base=4.6, is_live=False):
     delay = delay_base + i * 0.12
-    title_size = 16 if len(name) > 20 else 17.5
-    meta_pills = [lang]
-    if is_live:
-        meta_pills.append("Netlify")
-    elif stars:
-        meta_pills.append(f"★ {stars}")
+    ct = CARD_THEMES[color]
+    title_size = 15.8 if len(name) > 20 else 17.5
+    pills = list(stack)
+    if stars:
+        pills.append(f"★ {stars}")
     pills_svg, _ = render_pills(
-        meta_pills, 24, REPO_H - 40, REPO_W - 48,
-        bg="#ffffff", border=RULE, fg=INK_SOFT,
-        font_family=MONO, font_size=10.5, pill_h=22, pad_x=8, gap_x=6,
+        pills, 24, REPO_H - 42, REPO_W - 48,
+        bg=ct["pill_bg"], border=ct["pill_border"], fg=INK_SOFT,
+        font_family=MONO, font_size=10.5, pill_h=22, pad_x=6.5, gap_x=5,
     )
     if is_live:
         top_badge = (
-            f'<rect x="{REPO_W - 76:.1f}" y="22" width="52" height="20" rx="10" fill="#e7ecff" stroke="#c7d2ff" stroke-width="1"/>'
+            f'<rect x="{REPO_W - 76:.1f}" y="22" width="52" height="20" rx="10" fill="#e1e9ff" stroke="#b9cbff" stroke-width="1"/>'
             f'<rect class="live" x="{REPO_W - 67:.1f}" y="29" width="6" height="6" rx="1.5" fill="{TECH}"/>'
             f'<text x="{REPO_W - 56:.1f}" y="35.5" font-family="{MONO}" font-size="10" fill="{TECH}">LIVE</text>'
         )
     else:
-        top_badge = f'<text class="nu" style="animation-delay:{delay + 0.6:.2f}s" x="{REPO_W - 24:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="13" fill="{MUTED}">&#8599;</text>'
+        top_badge = f'<text class="nu" style="animation-delay:{delay + 0.6:.2f}s" x="{REPO_W - 24:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="13" fill="{ct["icon_fg"]}">&#8599;</text>'
+    gid = re.sub(r"[^a-zA-Z0-9]", "", name)
     body = f"""
-<rect x="0.5" y="0.5" width="{REPO_W - 1:.3f}" height="{REPO_H - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
+<defs>
+  <clipPath id="rc-{gid}"><rect width="{REPO_W:.3f}" height="{REPO_H}" rx="14"/></clipPath>
+  <linearGradient id="rg-{gid}" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="{ct["bg0"]}"/><stop offset="1" stop-color="{ct["bg1"]}"/>
+  </linearGradient>
+</defs>
+<g clip-path="url(#rc-{gid})">
+  <rect width="{REPO_W:.3f}" height="{REPO_H}" fill="url(#rg-{gid})"/>
+  <rect width="{REPO_W:.3f}" height="3.5" fill="{ct["accent"]}"/>
+  <circle cx="{REPO_W - 34:.1f}" cy="{REPO_H - 28}" r="54" fill="none" stroke="{ct["accent"]}" stroke-opacity="{ct["ring_opacity"]}" stroke-width="1.5"/>
+</g>
+<rect x="0.5" y="0.5" width="{REPO_W - 1:.3f}" height="{REPO_H - 1}" rx="14" fill="none" stroke="{ct["border"]}"/>
 <g class="r" {d(delay)}>
   <rect x="24" y="29" width="8" height="8" rx="2" fill="{color}"/>
   <text x="40" y="38" font-family="{SANS}" font-weight="600" font-size="{title_size}" fill="{INK}">{escape(name)}</text>
   {top_badge}
-  <text x="24" y="72" font-family="{SANS}" font-size="14" fill="{INK_SOFT}">{escape(tagline)}</text>
-  <rect x="24" y="{REPO_H - 52}" width="{REPO_W - 48:.1f}" height="1" fill="{PAPER_DEEP}"/>
+  {text_lines(24, 68, wrap(desc, 34), 20, f'font-family="{SANS}" font-size="13.5" fill="{INK_SOFT}"')}
+  <rect x="24" y="{REPO_H - 54}" width="{REPO_W - 48:.1f}" height="1" fill="{ct["divider"]}"/>
   {pills_svg}
 </g>
 """
+    stack_label = ", ".join(stack)
     write(out_name or f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"],
-                                              f"{name} — {tagline} ({lang})",
+                                              f"{name}: {desc} Tech stack: {stack_label}.",
                                               left=4 * i, right=8 - 4 * i))
 
 
 def about_card():
     h = 200
+    ct = CARD_THEMES[TECH]
     lines = [
         "Ambitious, curious AI & GenAI Engineer who loves solving complex problems and turning ideas into",
         "practical intelligent systems, agentic workflows, and automations while growing my technical craft.",
         "Beyond code, I bring creative expression to drawing, dancing, acting, music, and exploring the world.",
     ]
+    third = W / 3
     body = f"""
-<rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
+<defs>
+  <clipPath id="ab-clip"><rect width="{W}" height="{h}" rx="14"/></clipPath>
+  <linearGradient id="ab-bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="{ct["bg0"]}"/><stop offset="0.55" stop-color="{ct["bg1"]}"/><stop offset="1" stop-color="#fffbf0"/>
+  </linearGradient>
+</defs>
+<g clip-path="url(#ab-clip)">
+  <rect width="{W}" height="{h}" fill="url(#ab-bg)"/>
+  <rect x="0" y="0" width="{third:.2f}" height="3.5" fill="{TECH}"/>
+  <rect x="{third:.2f}" y="0" width="{third:.2f}" height="3.5" fill="{STUDIO}"/>
+  <rect x="{third * 2:.2f}" y="0" width="{third + 1:.2f}" height="3.5" fill="{LEARN}"/>
+  <circle cx="{W - 56}" cy="{h - 32}" r="74" fill="none" stroke="{TECH}" stroke-opacity="0.08" stroke-width="1.5"/>
+</g>
+<rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="none" stroke="{ct["border"]}"/>
 <g class="f" {d(0.8)}>
   <rect x="40" y="34" width="8" height="8" rx="2" fill="{TECH}"/>
   <text x="58" y="42" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER  ·  GEN AI ENGINEER</text>
@@ -446,7 +496,7 @@ def about_card():
 <g class="r" {d(1.05)}>
   {text_lines(40, 116, lines, 19, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
 </g>
-<rect class="f" {d(1.1)} x="40" y="167" width="{W - 80}" height="1" fill="{RULE}"/>
+<rect class="f" {d(1.1)} x="40" y="167" width="{W - 80}" height="1" fill="{ct["divider"]}"/>
 <text class="f" {d(1.15)} x="40" y="186" font-family="{MONO}" font-size="11.5" letter-spacing="0.8" fill="{MUTED}">GAURIG05  ·  CREATIVE THINKER  ·  ARTIFICIAL INTELLIGENCE  ·  CONTINUOUS LEARNER</text>
 """
     write("about.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
@@ -492,7 +542,6 @@ def stack_icon(kind, stroke_color):
 
 
 def stack_card():
-    t = THEME_TOKENS["light"]
     categories = [
         ("01", "AI & ML", ["Python", "NumPy", "Pandas", "Scikit-learn", "TensorFlow", "PyTorch"], TECH, "ai_ml"),
         ("02", "Generative AI", ["LLMs", "RAG", "LangChain", "Hugging Face", "Vector Databases", "Prompt Engineering"], STUDIO, "genai"),
@@ -508,44 +557,55 @@ def stack_card():
     # Pre-render pill blocks to calculate exact row heights cleanly
     rendered = []
     for idx, (num, title, techs, accent_key, icon_kind) in enumerate(categories):
-        badge_bg, badge_border, icon_fg, dot_fg = t["accents"][accent_key]
+        ct = CARD_THEMES[accent_key]
         pills_svg, rows_used = render_pills(
             techs, pad_x, 68, inner_w,
-            bg=t["pill_bg"], border=t["pill_border"], fg=t["pill_text"],
+            bg=ct["pill_bg"], border=ct["pill_border"], fg=INK_SOFT,
             font_family=SANS, font_size=12.5, pill_h=26, pad_x=10, gap_x=7, gap_y=8,
-            dot_color=dot_fg,
+            dot_color=ct["accent"],
         )
-        rendered.append((idx, num, title, len(techs), badge_bg, badge_border, icon_fg, icon_kind, pills_svg, rows_used))
+        rendered.append((idx, num, title, len(techs), ct, icon_kind, pills_svg, rows_used))
 
     # Equalize height per pair row (2 columns x 3 rows)
     row_heights = []
     for r in range(3):
-        max_rows = max(rendered[r * 2][9], rendered[r * 2 + 1][9])
+        max_rows = max(rendered[r * 2][7], rendered[r * 2 + 1][7])
         row_heights.append(68 + max_rows * 26 + (max_rows - 1) * 8 + 18)
 
     row_y = [0, row_heights[0] + GAP, row_heights[0] + GAP + row_heights[1] + GAP]
     total_h = sum(row_heights) + GAP * 2
 
+    defs = []
     cards = []
-    for idx, num, title, count, badge_bg, badge_border, icon_fg, icon_kind, pills_svg, _ in rendered:
+    for idx, num, title, count, ct, icon_kind, pills_svg, _ in rendered:
         r_idx, c_idx = divmod(idx, 2)
         x = c_idx * (card_w + GAP)
         y = row_y[r_idx]
         ch = row_heights[r_idx]
+        defs.append(
+            f'<clipPath id="sc-{idx}"><rect width="{card_w:.1f}" height="{ch}" rx="14"/></clipPath>'
+            f'<linearGradient id="sg-{idx}" x1="0" y1="0" x2="1" y2="1">'
+            f'<stop offset="0" stop-color="{ct["bg0"]}"/><stop offset="1" stop-color="{ct["bg1"]}"/></linearGradient>'
+        )
         cards.append(
             f'<g transform="translate({x:.1f} {y})">'
             f'<g class="r" {d(4.0 + idx * 0.06)}>'
-            f'<rect x="0.5" y="0.5" width="{card_w - 1:.1f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>'
-            f'<rect x="{pad_x}" y="18" width="30" height="30" rx="8" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>'
-            f'<g transform="translate({pad_x + 7} 25)">{stack_icon(icon_kind, icon_fg)}</g>'
-            f'<text x="{pad_x + 40}" y="38" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{t["ink"]}">{escape(title)}</text>'
-            f'<text x="{card_w - pad_x}" y="37" text-anchor="end" font-family="{MONO}" font-size="11" letter-spacing="0.6" fill="{t["muted"]}">{num} · {count}</text>'
-            f'<rect x="{pad_x}" y="56" width="{inner_w:.1f}" height="1" fill="{t["divider"]}"/>'
+            f'<g clip-path="url(#sc-{idx})">'
+            f'<rect width="{card_w:.1f}" height="{ch}" fill="url(#sg-{idx})"/>'
+            f'<rect width="{card_w:.1f}" height="3" fill="{ct["accent"]}"/>'
+            f'</g>'
+            f'<rect x="0.5" y="0.5" width="{card_w - 1:.1f}" height="{ch - 1}" rx="14" fill="none" stroke="{ct["border"]}"/>'
+            f'<rect x="{pad_x}" y="18" width="30" height="30" rx="8" fill="{ct["badge_bg"]}" stroke="{ct["badge_border"]}" stroke-width="1"/>'
+            f'<g transform="translate({pad_x + 7} 25)">{stack_icon(icon_kind, ct["icon_fg"])}</g>'
+            f'<text x="{pad_x + 40}" y="38" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{INK}">{escape(title)}</text>'
+            f'<text x="{card_w - pad_x}" y="37" text-anchor="end" font-family="{MONO}" font-size="11" letter-spacing="0.6" fill="{MUTED}">{num} · {count}</text>'
+            f'<rect x="{pad_x}" y="56" width="{inner_w:.1f}" height="1" fill="{ct["divider"]}"/>'
             f'{pills_svg}'
             f'</g></g>'
         )
 
-    write("stack.svg", svg(W, total_h, "".join(cards), ["sans", "sans-b", "mono"],
+    body = f'<defs>{"".join(defs)}</defs>{"".join(cards)}'
+    write("stack.svg", svg(W, total_h, body, ["sans", "sans-b", "mono"],
                            "Tech Stack: AI & ML, Generative AI, Backend & APIs, Frontend, Databases, Tools & Platforms.",
                            bottom=GAP))
 
@@ -565,43 +625,47 @@ def connect_icon(kind, color):
             f'<rect x="2" y="4" width="16" height="12" rx="2.2" stroke="{color}" stroke-width="1.6" fill="none"/>'
             f'<path d="M2.6 5.2 L10 10.8 L17.4 5.2" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
         ),
-        "globe": (
-            f'<circle cx="10" cy="10" r="7.5" stroke="{color}" stroke-width="1.6" fill="none"/>'
-            f'<ellipse cx="10" cy="10" rx="3.4" ry="7.5" stroke="{color}" stroke-width="1.4" fill="none"/>'
-            f'<line x1="2.8" y1="10" x2="17.2" y2="10" stroke="{color}" stroke-width="1.4"/>'
-        ),
     }
     return icons[kind]
 
 
 CONNECT_CARDS = [
     ("github", "GitHub", "@GauriG05", "CODE & REPOS", TECH, "github", 0),
-    ("linkedin", "LinkedIn", "/in/gaurigaikwad05", "NETWORK", TECH, "linkedin", 1),
+    ("linkedin", "LinkedIn", "/in/gaurigaikwad05", "NETWORK", LEARN, "linkedin", 1),
     ("gmail", "Gmail", "gaikwadgauri05@gmail.com", "COMPOSE", STUDIO, "gmail", 2),
 ]
 
 
 def connect_cards():
-    t = THEME_TOKENS["light"]
     cw = 880 / 3 - 8  # 285.333 matching 3-column grid
     ch = 96
     extra_css = (
         ".conn-box{transition:stroke .2s ease}"
-        "svg:hover .conn-box{stroke-opacity:.9}"
+        "svg:hover .conn-box{stroke-opacity:.95}"
     )
     for idx, (slug, name, subtitle, tag, accent_key, icon_kind, pos) in enumerate(CONNECT_CARDS):
-        badge_bg, badge_border, icon_fg, _ = t["accents"][accent_key]
+        ct = CARD_THEMES[accent_key]
         delay = 5.3 + idx * 0.08
         body = f"""
+<defs>
+  <clipPath id="cc-{slug}"><rect width="{cw:.3f}" height="{ch}" rx="14"/></clipPath>
+  <linearGradient id="cg-{slug}" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="{ct["bg0"]}"/><stop offset="1" stop-color="{ct["bg1"]}"/>
+  </linearGradient>
+</defs>
 <g class="r" {d(delay)}>
-  <rect class="conn-box" x="0.5" y="0.5" width="{cw - 1:.3f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>
-  <rect x="20" y="20" width="36" height="36" rx="9" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>
-  <g transform="translate(28 28)">{connect_icon(icon_kind, icon_fg)}</g>
-  <text x="68" y="35" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{t["ink"]}">{escape(name)}</text>
-  <text x="68" y="51" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{icon_fg}">{escape(tag)}</text>
-  <rect x="{cw - 44:.1f}" y="22" width="26" height="26" rx="8" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
-  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 31:.1f}" y="39.5" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{icon_fg}">&#8599;</text>
-  <text x="20" y="78" font-family="{MONO}" font-size="11.5" fill="{t["muted"]}">{escape(subtitle)}</text>
+  <g clip-path="url(#cc-{slug})">
+    <rect width="{cw:.3f}" height="{ch}" fill="url(#cg-{slug})"/>
+    <rect width="{cw:.3f}" height="3" fill="{ct["accent"]}"/>
+  </g>
+  <rect class="conn-box" x="0.5" y="0.5" width="{cw - 1:.3f}" height="{ch - 1}" rx="14" fill="none" stroke="{ct["border"]}"/>
+  <rect x="20" y="20" width="36" height="36" rx="9" fill="{ct["badge_bg"]}" stroke="{ct["badge_border"]}" stroke-width="1"/>
+  <g transform="translate(28 28)">{connect_icon(icon_kind, ct["icon_fg"])}</g>
+  <text x="68" y="35" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{INK}">{escape(name)}</text>
+  <text x="68" y="51" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{ct["icon_fg"]}">{escape(tag)}</text>
+  <rect x="{cw - 44:.1f}" y="22" width="26" height="26" rx="8" fill="{ct["pill_bg"]}" stroke="{ct["pill_border"]}" stroke-width="1"/>
+  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 31:.1f}" y="39.5" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{ct["icon_fg"]}">&#8599;</text>
+  <text x="20" y="78" font-family="{MONO}" font-size="11.5" fill="{MUTED}">{escape(subtitle)}</text>
 </g>
 """
         write(
