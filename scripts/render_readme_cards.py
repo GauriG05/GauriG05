@@ -671,12 +671,14 @@ def level_for(c):
 
 
 def build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step):
-    """Build a fast, strictly orthogonal row-wise fish tour that avoids all active contribution obstacles."""
+    """Build a grid-aligned, obstacle-avoiding fish tour moving straight until encountering an obstacle."""
     def cx(col):
         return gx + col * step + cell / 2
 
     def cy(row):
         return gy + row * step + cell / 2
+
+    DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
     # Largest 4-connected component of passable (in-bounds, valid, unblocked) cells
     visited = set()
@@ -691,7 +693,7 @@ def build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step):
             while q:
                 cc, cr = q.popleft()
                 comp.add((cc, cr))
-                for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                for dc, dr in DIRS:
                     nc, nr = cc + dc, cr + dr
                     if 0 <= nc < ncols and 0 <= nr < 7 and valid[nc][nr] and not blocked[nc][nr] and (nc, nr) not in visited:
                         visited.add((nc, nr))
@@ -702,8 +704,15 @@ def build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step):
     if len(best_comp) < 2:
         return ""
 
+    seed_val = os.environ.get("FISH_SEED")
+    rng = random.Random(int(seed_val)) if seed_val is not None else random.Random()
+
+    def is_valid_cell(cell_pos):
+        c, r = cell_pos
+        return 0 <= c < ncols and 0 <= r < 7 and valid[c][r] and not blocked[c][r] and cell_pos in best_comp
+
     def bfs_path(src, dst):
-        """Shortest strictly orthogonal path around obstacles and calendar boundaries."""
+        """Shortest strictly orthogonal path around obstacles to close the animation loop smoothly."""
         if src == dst:
             return [src]
         q = deque([src])
@@ -713,8 +722,7 @@ def build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step):
             if cur == dst:
                 break
             cc, cr = cur
-            # Prefer horizontal/vertical continuation before detours
-            for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for dc, dr in DIRS:
                 nxt = (cc + dc, cr + dr)
                 if nxt in best_comp and nxt not in prev:
                     prev[nxt] = cur
@@ -726,39 +734,45 @@ def build_heatmap_fish(valid, blocked, ncols, gx, gy, cell, step):
             p = prev.get(p)
         return list(reversed(out))
 
-    # Build row-by-row serpentine target sequence across all unblocked cells
-    targets = []
-    for r in range(7):
-        cols = range(ncols) if (r % 2 == 0) else range(ncols - 1, -1, -1)
-        for c in cols:
-            if (c, r) in best_comp:
-                targets.append((c, r))
-    for r in range(5, 0, -1):
-        cols = range(ncols) if (r % 2 == 0) else range(ncols - 1, -1, -1)
-        for c in cols:
-            if (c, r) in best_comp:
-                targets.append((c, r))
+    # 1. Randomly pick starting cell (with at least one valid neighbor) and initial direction
+    candidates_start = [cell_pos for cell_pos in sorted(best_comp) if any(is_valid_cell((cell_pos[0] + dc, cell_pos[1] + dr)) for dc, dr in DIRS)]
+    cur = rng.choice(candidates_start)
+    init_dirs = [dv for dv in DIRS if is_valid_cell((cur[0] + dv[0], cur[1] + dv[1]))]
+    dvec = rng.choice(init_dirs)
 
-    if len(targets) < 2:
-        return ""
+    tour = [cur]
+    seen_cols = {cur[0]}
+    seen_rows = {cur[1]}
 
-    # Walk cell-by-cell along each row, detouring orthogonally around any blocked cell
-    tour = [targets[0]]
-    for tgt in targets[1:]:
-        cur = tour[-1]
-        if cur == tgt:
-            continue
-        if abs(tgt[0] - cur[0]) + abs(tgt[1] - cur[1]) == 1:
-            tour.append(tgt)
+    # 2. Move one cell at a time in current direction; turn randomly only when an obstacle is reached
+    for step_i in range(420):
+        nxt = (cur[0] + dvec[0], cur[1] + dvec[1])
+        if is_valid_cell(nxt):
+            cur = nxt
+            tour.append(cur)
         else:
-            seg = bfs_path(cur, tgt)
-            if len(seg) > 1:
-                tour.extend(seg[1:])
+            # Obstacle (calendar boundary or blocked contribution cell): avoid immediate reversal unless forced
+            rev = (-dvec[0], -dvec[1])
+            turn_cands = [dv for dv in DIRS if dv != rev and is_valid_cell((cur[0] + dv[0], cur[1] + dv[1]))]
+            if not turn_cands:
+                turn_cands = [dv for dv in DIRS if is_valid_cell((cur[0] + dv[0], cur[1] + dv[1]))]
+            if not turn_cands:
+                break
+            dvec = rng.choice(turn_cands)
+            cur = (cur[0] + dvec[0], cur[1] + dvec[1])
+            tour.append(cur)
+        seen_cols.add(cur[0])
+        seen_rows.add(cur[1])
+        if step_i >= 240 and len(seen_cols) >= min(48, ncols - 5) and len(seen_rows) == 7:
+            break
 
-    # Close loop cleanly via orthogonal passable cells back to start
+    # 3. Smoothly close the loop back to start cell along valid orthogonal cells (no teleportation)
     back = bfs_path(tour[-1], tour[0])
     if len(back) > 1:
         tour.extend(back[1:])
+
+    if len(tour) < 2:
+        return ""
 
     # Convert to SVG pixel centers and collapse strictly collinear runs in the same direction
     pts = [(cx(c), cy(r)) for c, r in tour]
