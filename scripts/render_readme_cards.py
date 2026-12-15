@@ -310,9 +310,9 @@ def activity(data):
 # ---- 4 · repo cards -----------------------------------------------------------
 REPO_W, REPO_H = 880 / 3 - 8, 176
 REPOS = [
-    ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", "Python", TECH),
-    ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", "TypeScript", STUDIO),
-    ("gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", "n8n", LEARN),
+    ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", "Python", TECH),
+    ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", "Python", STUDIO),
+    ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", "TypeScript", LEARN),
 ]
 
 
@@ -396,7 +396,7 @@ def heatmap(data):
 
 
 def repo_stars():
-    stars = {"gauri-n8n-workflows": 1}
+    stars = {}
     try:
         import requests
 
