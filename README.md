@@ -3,7 +3,7 @@
      Spacing is baked into the SVGs, so keep this block free of blank lines and keep the cards in
      a row on one line with no spaces between them. -->
 <div align="center">
-<a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad. AI &amp; workflow engineer. I build agentic RAG systems, conversational AI agents, and n8n workflow automations." /></a><br>
+<a href="https://github.com/GauriG05"><img src="./cards/hero.svg" width="100%" alt="Gauri Tanaji Gaikwad. AI &amp; engineer. I build agentic RAG systems, conversational AI agents, and n8n workflow automations." /></a><br>
 <img src="./cards/heatmap.svg" width="100%" alt="Gauri's contribution graph, in blue, refreshed daily" /><br>
 <img src="./cards/activity.svg" width="100%" alt="Contributions in the last 12 months, by month, with streak and busiest day" /><br>
 <a href="https://github.com/GauriG05?tab=repositories"><img src="./cards/build.svg" width="33.333%" alt="BUILD: 5 projects" /></a><a href="https://github.com/GauriG05/gauri-n8n-workflows"><img src="./cards/brand.svg" width="33.333%" alt="AUTOMATE: 5 workflows" /></a><a href="https://github.com/GauriG05"><img src="./cards/learn.svg" width="33.333%" alt="ACTIVE: 7 days" /></a><br>
