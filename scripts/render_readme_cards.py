@@ -311,16 +311,16 @@ def activity(data):
 
 
 # ---- 4 · repo & project cards --------------------------------------------------
-REPO_W, REPO_H = 880 / 3 - 8, 194
+REPO_W, REPO_H = 880 / 3 - 8, 148
 REPOS = [
-    ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", ["Python", "RAG", "Automation"], TECH, False),
-    ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", ["Python", "Agentic RAG"], STUDIO, False),
-    ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", ["TypeScript", "RAG", "n8n", "Supabase"], LEARN, True),
+    ("industrialops-ai", "Industrial Service Intelligence", "Python", TECH, False),
+    ("niel-industrial-ai", "Equipment Spec & Support AI", "Python", STUDIO, False),
+    ("Figmentaa", "Conversational Discovery Agent", "TypeScript", LEARN, True),
 ]
 EXTRA_PROJECTS = [
-    ("proj-anant-residency.svg", "Anant Residency", "Next.js & Supabase property platform with rent/electricity ledgers, OCR, and offline sync.", ["Next.js", "Supabase", "OCR"], TECH, None, False),
-    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Playwright & WebSocket booking hub with human-in-the-loop payment safety.", ["Node.js", "Playwright", "WebSocket"], STUDIO, None, False),
-    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", ["n8n", "LLMs", "RAG"], LEARN, "gauri-n8n-workflows", False),
+    ("proj-anant-residency.svg", "Anant Residency", "Property & Ledger Platform", "Next.js", TECH, None, False),
+    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Real-Time Booking Hub", "Node.js", STUDIO, None, False),
+    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "Workflow Automation Suite", "n8n", LEARN, "gauri-n8n-workflows", False),
 ]
 
 THEME_TOKENS = {
@@ -408,16 +408,18 @@ def render_pills(pills, x0, y0, max_w, bg, border, fg, font_family=SANS, font_si
     return "".join(out), rows_used
 
 
-def repo_card(i, name, desc, stack, color, stars=None, out_name=None, delay_base=4.6, is_live=False):
+def repo_card(i, name, tagline, lang, color, stars=None, out_name=None, delay_base=4.6, is_live=False):
     delay = delay_base + i * 0.12
     title_size = 16 if len(name) > 20 else 17.5
-    pills = list(stack)
-    if stars:
-        pills.append(f"★ {stars}")
+    meta_pills = [lang]
+    if is_live:
+        meta_pills.append("Netlify")
+    elif stars:
+        meta_pills.append(f"★ {stars}")
     pills_svg, _ = render_pills(
-        pills, 24, REPO_H - 42, REPO_W - 48,
+        meta_pills, 24, REPO_H - 40, REPO_W - 48,
         bg="#ffffff", border=RULE, fg=INK_SOFT,
-        font_family=MONO, font_size=10.5, pill_h=22, pad_x=6.5, gap_x=5,
+        font_family=MONO, font_size=10.5, pill_h=22, pad_x=8, gap_x=6,
     )
     if is_live:
         top_badge = (
@@ -433,34 +435,33 @@ def repo_card(i, name, desc, stack, color, stars=None, out_name=None, delay_base
   <rect x="24" y="29" width="8" height="8" rx="2" fill="{color}"/>
   <text x="40" y="38" font-family="{SANS}" font-weight="600" font-size="{title_size}" fill="{INK}">{escape(name)}</text>
   {top_badge}
-  {text_lines(24, 72, wrap(desc, 34), 20, f'font-family="{SANS}" font-size="13.5" fill="{INK_SOFT}"')}
-  <rect x="24" y="{REPO_H - 54}" width="{REPO_W - 48:.1f}" height="1" fill="{PAPER_DEEP}"/>
+  <text x="24" y="72" font-family="{SANS}" font-size="14" fill="{INK_SOFT}">{escape(tagline)}</text>
+  <rect x="24" y="{REPO_H - 52}" width="{REPO_W - 48:.1f}" height="1" fill="{PAPER_DEEP}"/>
   {pills_svg}
 </g>
 """
-    stack_label = ", ".join(stack)
     write(out_name or f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"],
-                                              f"{name}: {desc} Tech stack: {stack_label}.",
+                                              f"{name} — {tagline} ({lang})",
                                               left=4 * i, right=8 - 4 * i))
 
 
 def about_card():
-    h = 200
+    h = 192
     body = f"""
 <rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
 <g class="f" {d(0.8)}>
-  <rect x="40" y="36" width="8" height="8" rx="2" fill="{TECH}"/>
-  <text x="58" y="44" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER  ·  GEN AI ENGINEER</text>
+  <rect x="40" y="34" width="8" height="8" rx="2" fill="{TECH}"/>
+  <text x="58" y="42" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">ABOUT ME  ·  FOCUS &amp; APPROACH</text>
 </g>
-<text class="r" {d(0.9)} x="40" y="92" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
+<text class="r" {d(0.9)} x="40" y="88" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
 <g class="r" {d(1.05)}>
-  {text_lines(40, 126, ["Gauri Tanaji Gaikwad — AI &amp; Data Science background, building agentic RAG", "systems, conversational AI agents, and n8n workflow automations."], 22, f'font-family="{SANS}" font-size="15" fill="{INK_SOFT}"')}
+  {text_lines(40, 122, ["Focused on reliable LLM orchestration, vector retrieval, and production APIs—", "bridging Data Science foundations with full-stack TypeScript &amp; Python delivery."], 22, f'font-family="{SANS}" font-size="15" fill="{INK_SOFT}"')}
 </g>
-<rect class="f" {d(1.1)} x="40" y="162" width="{W - 80}" height="1" fill="{RULE}"/>
-<text class="f" {d(1.15)} x="40" y="184" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">GAURIG05  ·  AI &amp; DATA SCIENCE  ·  AGENTIC RAG  ·  WORKFLOW AUTOMATION</text>
+<rect class="f" {d(1.1)} x="40" y="156" width="{W - 80}" height="1" fill="{RULE}"/>
+<text class="f" {d(1.15)} x="40" y="177" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">AI &amp; DATA SCIENCE  ·  LLM ORCHESTRATION  ·  FULL-STACK GEN AI</text>
 """
     write("about.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                           "About Gauri Tanaji Gaikwad: AI & Gen AI Engineer building agentic RAG systems, conversational AI agents, and workflow automations."))
+                           "About Gauri Tanaji Gaikwad: Turning unstructured data into intelligent workflows."))
 
 
 def stack_icon(kind, stroke_color):
@@ -586,19 +587,17 @@ def connect_icon(kind, color):
 
 
 CONNECT_CARDS = [
-    ("github", "GitHub", "github.com/GauriG05", "OPEN SOURCE", TECH, "github", 0),
-    ("linkedin", "LinkedIn", "linkedin.com/in/gaurigaikwad05", "PROFILE", TECH, "linkedin", 1),
-    ("gmail", "Gmail", "gaikwadgauri05@gmail.com", "COMPOSE", STUDIO, "gmail", 0),
-    ("figmentaa", "Figmentaa Live", "figmentaa.netlify.app", "LIVE DEMO", LEARN, "globe", 1),
+    ("github", "GitHub", "@GauriG05", "CODE & REPOS", TECH, "github", 0),
+    ("linkedin", "LinkedIn", "/in/gaurigaikwad05", "NETWORK", TECH, "linkedin", 1),
+    ("gmail", "Gmail", "gaikwadgauri05@gmail.com", "COMPOSE", STUDIO, "gmail", 2),
 ]
 
 
 def connect_cards(theme="light"):
     t = THEME_TOKENS[theme]
-    cw = (W - GAP) / 2  # 434.0
-    ch = 88
+    cw = 880 / 3 - 8  # 285.333 matching 3-column grid
+    ch = 96
     extra_css = (
-        ".conn-wrap{transition:transform .2s ease}"
         ".conn-box{transition:stroke .2s ease}"
         "svg:hover .conn-box{stroke-opacity:.9}"
     )
@@ -606,22 +605,21 @@ def connect_cards(theme="light"):
         badge_bg, badge_border, accent_fg = t["accents"][accent_key]
         delay = 5.3 + idx * 0.08
         body = f"""
-<g class="r conn-wrap" {d(delay)}>
-  <rect class="conn-box" x="0.5" y="0.5" width="{cw - 1:.1f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>
-  <rect x="20" y="23" width="42" height="42" rx="11" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>
-  <g transform="translate(31 34)">{connect_icon(icon_kind, accent_fg)}</g>
-  <text x="76" y="40" font-family="{SANS}" font-weight="600" font-size="16" fill="{t["ink"]}">{escape(name)}</text>
-  <rect x="76" y="51" width="{len(tag) * 6.2 + 12:.1f}" height="18" rx="5" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
-  <text x="82" y="63.5" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{accent_fg}">{escape(tag)}</text>
-  <text x="{76 + len(tag) * 6.2 + 20:.1f}" y="64" font-family="{MONO}" font-size="11.5" fill="{t["muted"]}">{escape(subtitle)}</text>
-  <rect x="{cw - 50:.1f}" y="29" width="30" height="30" rx="9" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
-  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 35:.1f}" y="49" text-anchor="middle" font-family="{MONO}" font-size="14" fill="{accent_fg}">&#8599;</text>
+<g class="r" {d(delay)}>
+  <rect class="conn-box" x="0.5" y="0.5" width="{cw - 1:.3f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>
+  <rect x="20" y="20" width="36" height="36" rx="9" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>
+  <g transform="translate(28 28)">{connect_icon(icon_kind, accent_fg)}</g>
+  <text x="68" y="35" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{t["ink"]}">{escape(name)}</text>
+  <text x="68" y="51" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{accent_fg}">{escape(tag)}</text>
+  <rect x="{cw - 44:.1f}" y="22" width="26" height="26" rx="8" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
+  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 31:.1f}" y="39.5" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{accent_fg}">&#8599;</text>
+  <text x="20" y="78" font-family="{MONO}" font-size="11.5" fill="{t["muted"]}">{escape(subtitle)}</text>
 </g>
 """
         write(
             f"connect-{slug}-{theme}.svg",
             svg(cw, ch, body, ["sans", "sans-b", "mono"], f"{name}: {subtitle}",
-                extra_css=extra_css, left=6 * pos, right=6 * (1 - pos), bottom=GAP),
+                extra_css=extra_css, left=4 * pos, right=8 - 4 * pos, bottom=GAP),
         )
 
 
@@ -893,7 +891,7 @@ if __name__ == "__main__":
     data = json.load(open(DATA, encoding="utf-8"))
     hero()
     tile("build", "BUILD", TECH, "#ffffff", str(project_count()), "projects",
-         "Agentic RAG systems, conversational AI, and workflow automation.", 3.1, 0)
+         "Public repositories spanning industrial AI, discovery agents, and web tools.", 3.1, 0)
     tile("brand", "AUTOMATE", STUDIO, "#ffffff", str(WORKFLOW_COUNT), "workflows",
          "n8n pipelines for invoices, support, content, and RAG retrieval.", 3.35, 1)
     tile("learn", "ACTIVE", LEARN, INK, str(data["active_days"]), "days",
