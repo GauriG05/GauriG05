@@ -29,7 +29,6 @@ DATA = os.path.join(ROOT, "data", "contributions.json")
 OUT = os.path.join(ROOT, "cards")
 FONTS = os.path.join(ROOT, "fonts")
 PORTRAIT = os.path.join(ROOT, "gauri-ascii.svg")
-SOURCE_PREPPED = os.path.join(ROOT, "source-prepped.png")
 
 # ---- profile defaults (overridden live from GitHub API when reachable) -------
 USERNAME = os.environ.get("GH_PROFILE_USER", "GauriG05")
@@ -153,65 +152,20 @@ def text_lines(x, y, lines, lh, attrs):
 
 
 # ---- 1 · hero -----------------------------------------------------------------
-def hero_portrait(px=516, py=44, size=332):
-    """Render a crisp, continuous monochrome halftone portrait from source-prepped.png."""
-    if os.path.exists(SOURCE_PREPPED):
-        import numpy as np
-        from PIL import Image
-
-        arr = np.asarray(Image.open(SOURCE_PREPPED).convert("L"), dtype=np.float32) / 255.0
-        ih, iw = arr.shape
-        n = 124
-        cell_h, cell_w = ih / n, iw / n
-        step = size / n
-        rows_svg = []
-        for r in range(n):
-            y0, y1 = int(r * cell_h), max(int((r + 1) * cell_h), int(r * cell_h) + 1)
-            dots = []
-            cy = py + (r + 0.5) * step
-            for c in range(n):
-                x0, x1 = int(c * cell_w), max(int((c + 1) * cell_w), int(c * cell_w) + 1)
-                patch = arr[y0:y1, x0:x1]
-                v = 0.74 * float(patch.mean()) + 0.26 * float(patch.min())
-                if v >= 0.92:
-                    continue
-                darkness = (1.0 - v) ** 0.92
-                rad = min(step * 0.56, darkness * (step * 0.62))
-                if rad < 0.21:
-                    continue
-                cx = px + (c + 0.5) * step
-                dots.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{rad:.2f}"/>')
-            if dots:
-                rows_svg.append(
-                    f'<g class="f" style="animation-delay:{0.22 + r * 0.012:.3f}s;animation-duration:.35s">'
-                    f'{"".join(dots)}</g>'
-                )
-        return f'<g fill="{INK}">{"".join(rows_svg)}</g>'
-
-    src = open(PORTRAIT, encoding="utf-8").read()
-    rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
-    portrait = [
-        f'<text class="f" style="animation-delay:{0.25 + i * 0.018:.3f}s;animation-duration:.35s" '
-        f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="7.2" '
-        f'textLength="800" lengthAdjust="spacing">{txt}</text>'
-        for i, (y, txt) in enumerate(rows)
-    ]
-    return (
-        f'<g transform="translate(520 46) scale(0.41) translate(-20 -37)" '
-        f'font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">{"".join(portrait)}</g>'
-    )
-
-
 def hero():
     h = 420
-    intro_1 = [
-        "I build intelligent AI systems, agentic RAG pipelines,",
-        "conversational AI agents, and workflow automations.",
-    ]
-    intro_2 = [
-        "I love solving complex problems, exploring creative ideas,",
-        "and turning them into practical, scalable solutions.",
-    ]
+    src = open(PORTRAIT, encoding="utf-8").read()
+    rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
+    n = len(rows)
+    portrait = []
+    for i, (y, txt) in enumerate(rows):
+        # rows "print" top to bottom like a slow terminal
+        portrait.append(
+            f'<text class="f" style="animation-delay:{0.25 + i * 0.018:.3f}s;animation-duration:.35s" '
+            f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="7.2" '
+            f'textLength="800" lengthAdjust="spacing">{txt}</text>'
+        )
+    s = 0.41
     body = f"""
 <defs>
   <linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0">
@@ -224,19 +178,24 @@ def hero():
 </defs>
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
 <g class="f" {d(0)}>
-  <rect class="live" x="48" y="46" width="8" height="8" rx="2" fill="{TECH}"/>
-  <text x="66" y="54" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER / GEN AI ENGINEER</text>
+  <rect class="live" x="48" y="49" width="8" height="8" rx="2" fill="{TECH}"/>
+  <text x="66" y="57" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER / GEN AI ENGINEER</text>
 </g>
-<text class="r" {d(0.15)} x="44" y="176" font-family="{SERIF}" font-size="116" letter-spacing="-2.5" fill="{INK}">Gauri</text>
-<text class="r" {d(0.3)} x="44" y="270" font-family="{SERIF}" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#shine)">Gaikwad</text>
+<text class="r" {d(0.15)} x="44" y="190" font-family="{SERIF}" font-size="116" letter-spacing="-2.5" fill="{INK}">Gauri</text>
+<text class="r" {d(0.3)} x="44" y="290" font-family="{SERIF}" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#shine)">Gaikwad</text>
 <g class="r" {d(0.55)}>
-  {text_lines(48, 318, intro_1, 22, f'font-family="{SANS}" font-size="15.5" fill="{INK_SOFT}"')}
-  {text_lines(48, 368, intro_2, 22, f'font-family="{SANS}" font-size="15.5" fill="{INK_SOFT}"')}
+  {text_lines(48, 338, ["I build agentic RAG systems, conversational", "AI agents, and n8n workflow automations."], 27, f'font-family="{SANS}" font-size="18" fill="{INK_SOFT}"')}
 </g>
-{hero_portrait()}
+<g class="f" {d(0.8)}>
+  <text x="48" y="396" font-family="{MONO}" font-size="13" fill="{INK}">github.com/GauriG05</text>
+  <text class="nu" x="208" y="396" font-family="{MONO}" font-size="13" fill="{TECH}">&#8599;</text>
+</g>
+<g transform="translate(520 46) scale({s}) translate(-20 -37)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  {''.join(portrait)}
+</g>
 """
     write("hero.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                          "Gauri Tanaji Gaikwad. AI Engineer / Gen AI Engineer. I build intelligent AI systems, agentic RAG pipelines, conversational AI agents, and workflow automations. I love solving complex problems, exploring creative ideas, and turning them into practical, scalable solutions."))
+                          "Gauri Tanaji Gaikwad. AI Engineer / Gen AI Engineer. I build agentic RAG systems, conversational AI agents, and n8n workflow automations."))
 
 
 # ---- 2 · world tiles ----------------------------------------------------------
