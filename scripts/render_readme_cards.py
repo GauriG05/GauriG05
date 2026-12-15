@@ -622,7 +622,7 @@ def section_title(text, italic, theme, slug="coding", delay=4.4):
 
 # ---- 5 · blue contribution graph -----------------------------------------------
 BLUE = [PAPER_DEEP, "#c8d3ff", "#94a8ff", "#6280ff", TECH, "#1a3be0"]
-CELL_MOVE_DURATION_MS = 1500  # configurable swim speed (~1.2-2.0s per cell)
+CELL_MOVE_DURATION_MS = 600  # configurable swim speed (0.6s per cell)
 
 
 def level_for(c):
@@ -803,10 +803,10 @@ def build_heatmap_fish(valid, ncols, gx, gy, cell, step):
         f'keyTimes="{rot_kt}" calcMode="discrete" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
         f'<g>'
         f'<animateTransform attributeName="transform" type="translate" '
-        f'values="0 -0.4;0 0.4;0 -0.4" dur="2.8s" repeatCount="indefinite"/>'
+        f'values="0 -0.4;0 0.4;0 -0.4" dur="2.0s" repeatCount="indefinite"/>'
         f'<path d="M -4.2 0 L -10.2 -4.8 Q -8.0 0 -10.2 4.8 Z" fill="{INK_SOFT}" stroke="{PAPER}" stroke-width="0.7" stroke-linejoin="round">'
         f'<animateTransform attributeName="transform" type="rotate" '
-        f'values="-11 -4.2 0;11 -4.2 0;-11 -4.2 0" dur="1.3s" repeatCount="indefinite"/>'
+        f'values="-11 -4.2 0;11 -4.2 0;-11 -4.2 0" dur="0.85s" repeatCount="indefinite"/>'
         f'</path>'
         f'<path d="M -4.8 0 C -2.2 -5.6 5.0 -5.8 9.2 0 C 5.0 5.8 -2.2 5.6 -4.8 0 Z" fill="{INK}" stroke="{PAPER}" stroke-width="0.9" stroke-linejoin="round"/>'
         f'<path d="M -1.8 -1.5 C 0.8 -4.0 4.4 -3.6 6.6 -1.0 C 3.8 -1.8 0.6 -1.8 -1.8 -1.5 Z" fill="{TECH}" opacity="0.85"/>'
