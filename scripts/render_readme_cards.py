@@ -16,6 +16,7 @@ Run by .github/workflows/update-profile-art.yml after fetch_contributions.py.
 import base64
 import datetime
 import json
+import math
 import os
 import random
 import re
@@ -310,83 +311,318 @@ def activity(data):
 
 
 # ---- 4 · repo & project cards --------------------------------------------------
-REPO_W, REPO_H = 880 / 3 - 8, 176
+REPO_W, REPO_H = 880 / 3 - 8, 194
 REPOS = [
-    ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", "Python", TECH),
-    ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", "Python", STUDIO),
-    ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", "TypeScript", LEARN),
+    ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", ["Python", "RAG", "Automation"], TECH, False),
+    ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", ["Python", "Agentic RAG"], STUDIO, False),
+    ("Figmentaa", "Conversational discovery agent with RAG, n8n workflows, Supabase, and Discord.", ["TypeScript", "RAG", "n8n", "Supabase"], LEARN, True),
 ]
 EXTRA_PROJECTS = [
-    ("proj-anant-residency.svg", "Anant Residency", "Next.js & Supabase property platform with rent/electricity ledgers, OCR, and offline sync.", "Next.js  ·  Supabase", TECH, None),
-    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Playwright & WebSocket booking hub with human-in-the-loop payment safety.", "Node.js  ·  Playwright", STUDIO, None),
-    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", "n8n", LEARN, "gauri-n8n-workflows"),
+    ("proj-anant-residency.svg", "Anant Residency", "Next.js & Supabase property platform with rent/electricity ledgers, OCR, and offline sync.", ["Next.js", "Supabase", "OCR"], TECH, None, False),
+    ("proj-autonomous-ticket-agent.svg", "Autonomous Ticket Agent", "Playwright & WebSocket booking hub with human-in-the-loop payment safety.", ["Node.js", "Playwright", "WebSocket"], STUDIO, None, False),
+    ("repo-gauri-n8n-workflows.svg", "gauri-n8n-workflows", "n8n automation suite for invoices, LinkedIn content, support, and RAG chat.", ["n8n", "LLMs", "RAG"], LEARN, "gauri-n8n-workflows", False),
 ]
 
+THEME_TOKENS = {
+    "light": {
+        "card_bg": PAPER,
+        "card_border": RULE,
+        "divider": PAPER_DEEP,
+        "pill_bg": "#ffffff",
+        "pill_border": RULE,
+        "pill_text": "#2c2c2e",
+        "ink": INK,
+        "ink_soft": INK_SOFT,
+        "muted": MUTED,
+        "accents": {
+            TECH: ("#e4e9fc", "#c2cffc", "#2f55ff"),
+            STUDIO: ("#fce6e4", "#f8c4bf", "#ef3b2d"),
+            LEARN: ("#fdf4d7", "#f3de96", "#a87400"),
+        },
+    },
+    "dark": {
+        "card_bg": "#161b22",
+        "card_border": "#30363d",
+        "divider": "#21262d",
+        "pill_bg": "#0d1117",
+        "pill_border": "#30363d",
+        "pill_text": "#c9d1d9",
+        "ink": "#e6edf3",
+        "ink_soft": "#b1bac4",
+        "muted": "#8b949e",
+        "accents": {
+            TECH: ("#18243d", "#263c66", "#58a6ff"),
+            STUDIO: ("#331c1e", "#572b2e", "#ff7b72"),
+            LEARN: ("#2e2614", "#4d3f1d", "#f2cc60"),
+        },
+    },
+}
 
-def repo_card(i, name, desc, lang, color, stars=None, out_name=None, delay_base=4.6):
+
+def measure_sans(text, size=12.5):
+    """Conservative pixel width estimate for Geist sans text inside rounded pills."""
+    total = 0.0
+    for ch in text:
+        if ch in "iIljt1.,':;!|":
+            total += 0.34
+        elif ch in "fr ":
+            total += 0.38
+        elif ch in "mwMWGOQDBRK":
+            total += 0.78
+        elif ch.isupper():
+            total += 0.68
+        else:
+            total += 0.56
+    return total * size + 2
+
+
+def render_pills(pills, x0, y0, max_w, bg, border, fg, font_family=SANS, font_size=12.5, pill_h=26, pad_x=11, gap_x=7, gap_y=8, dot_color=None):
+    """Lay out rounded pills left-to-right with automatic wrapping."""
+    out = []
+    cx, cy = x0, y0
+    rows_used = 1
+    for label in pills:
+        if font_family == MONO:
+            tw = len(label) * (font_size * 0.61) + 2
+        else:
+            tw = measure_sans(label, font_size)
+        dot_w = 11 if dot_color else 0
+        pw = round(tw + pad_x * 2 + dot_w, 1)
+        if cx > x0 and (cx - x0 + pw) > max_w:
+            cx = x0
+            cy += pill_h + gap_y
+            rows_used += 1
+        out.append(
+            f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{pw:.1f}" height="{pill_h}" rx="7" '
+            f'fill="{bg}" stroke="{border}" stroke-width="1"/>'
+        )
+        tx = cx + pad_x
+        if dot_color:
+            out.append(f'<circle cx="{cx + pad_x + 2.5:.1f}" cy="{cy + pill_h / 2:.1f}" r="2.5" fill="{dot_color}" opacity="0.85"/>')
+            tx += dot_w
+        out.append(
+            f'<text x="{tx:.1f}" y="{cy + pill_h * 0.67:.1f}" font-family="{font_family}" '
+            f'font-size="{font_size}" fill="{fg}">{escape(label)}</text>'
+        )
+        cx += pw + gap_x
+    return "".join(out), rows_used
+
+
+def repo_card(i, name, desc, stack, color, stars=None, out_name=None, delay_base=4.6, is_live=False):
     delay = delay_base + i * 0.12
-    if stars is None:
-        meta = lang if "·" in lang else f"{lang}  ·  live"
+    title_size = 16 if len(name) > 20 else 17.5
+    pills = list(stack)
+    if stars:
+        pills.append(f"★ {stars}")
+    pills_svg, _ = render_pills(
+        pills, 24, REPO_H - 42, REPO_W - 48,
+        bg="#ffffff", border=RULE, fg=INK_SOFT,
+        font_family=MONO, font_size=10.5, pill_h=22, pad_x=6.5, gap_x=5,
+    )
+    if is_live:
+        top_badge = (
+            f'<rect x="{REPO_W - 76:.1f}" y="22" width="52" height="20" rx="10" fill="#e3f5eb" stroke="#b3e2c7" stroke-width="1"/>'
+            f'<circle class="live" cx="{REPO_W - 65:.1f}" cy="32" r="2.8" fill="#16a34a"/>'
+            f'<text x="{REPO_W - 58:.1f}" y="36" font-family="{MONO}" font-size="10" fill="#15803d">LIVE</text>'
+        )
     else:
-        meta = f"{lang}  ·  ★ {stars}" if stars else f"{lang}  ·  live"
+        top_badge = f'<text class="nu" style="animation-delay:{delay + 0.6:.2f}s" x="{REPO_W - 24:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="13" fill="{MUTED}">&#8599;</text>'
     body = f"""
-<rect width="{REPO_W}" height="{REPO_H}" rx="14" fill="{PAPER}"/>
+<rect x="0.5" y="0.5" width="{REPO_W - 1:.3f}" height="{REPO_H - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
 <g class="r" {d(delay)}>
-  <rect x="24" y="30" width="8" height="8" rx="2" fill="{color}"/>
-  <text x="40" y="39" font-family="{SANS}" font-weight="600" font-size="18" fill="{INK}">{escape(name)}</text>
-  {text_lines(24, 72, wrap(desc, 34), 21, f'font-family="{SANS}" font-size="14" fill="{INK_SOFT}"')}
-  <text x="24" y="{REPO_H - 24}" font-family="{MONO}" font-size="12" fill="{MUTED}">{escape(meta)}</text>
+  <rect x="24" y="29" width="8" height="8" rx="2" fill="{color}"/>
+  <text x="40" y="38" font-family="{SANS}" font-weight="600" font-size="{title_size}" fill="{INK}">{escape(name)}</text>
+  {top_badge}
+  {text_lines(24, 72, wrap(desc, 34), 20, f'font-family="{SANS}" font-size="13.5" fill="{INK_SOFT}"')}
+  <rect x="24" y="{REPO_H - 54}" width="{REPO_W - 48:.1f}" height="1" fill="{PAPER_DEEP}"/>
+  {pills_svg}
 </g>
 """
-    write(out_name or f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"], f"{name}: {desc}",
+    stack_label = ", ".join(stack)
+    write(out_name or f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"],
+                                              f"{name}: {desc} Tech stack: {stack_label}.",
                                               left=4 * i, right=8 - 4 * i))
 
 
 def about_card():
     h = 200
     body = f"""
-<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
-<g class="f" {d(3.8)}>
+<rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
+<g class="f" {d(0.8)}>
   <rect x="40" y="36" width="8" height="8" rx="2" fill="{TECH}"/>
   <text x="58" y="44" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER  ·  GEN AI ENGINEER</text>
 </g>
-<text class="r" {d(3.9)} x="40" y="92" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
-<g class="r" {d(4.05)}>
-  {text_lines(40, 126, ["Gauri Tanaji Gaikwad — building agentic RAG systems, conversational AI", "assistants, and automated pipelines across Python, TypeScript, and n8n."], 22, f'font-family="{SANS}" font-size="15" fill="{INK_SOFT}"')}
+<text class="r" {d(0.9)} x="40" y="92" font-family="{SERIF}" font-size="36" fill="{INK}">Turning unstructured data into <tspan font-style="italic" fill="{TECH}">intelligent workflows.</tspan></text>
+<g class="r" {d(1.05)}>
+  {text_lines(40, 126, ["Gauri Tanaji Gaikwad — AI &amp; Data Science background, building agentic RAG", "systems, conversational AI agents, and n8n workflow automations."], 22, f'font-family="{SANS}" font-size="15" fill="{INK_SOFT}"')}
 </g>
-<rect class="f" {d(4.1)} x="40" y="162" width="{W - 80}" height="1" fill="{RULE}"/>
-<text class="f" {d(4.15)} x="40" y="184" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">GAURIG05  ·  AGENTIC RAG  ·  LLM APPLICATIONS  ·  WORKFLOW AUTOMATION</text>
+<rect class="f" {d(1.1)} x="40" y="162" width="{W - 80}" height="1" fill="{RULE}"/>
+<text class="f" {d(1.15)} x="40" y="184" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">GAURIG05  ·  AI &amp; DATA SCIENCE  ·  AGENTIC RAG  ·  WORKFLOW AUTOMATION</text>
 """
     write("about.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                           "About Gauri Tanaji Gaikwad: AI Engineer and Gen AI Engineer building agentic RAG systems and workflow automations."))
+                           "About Gauri Tanaji Gaikwad: AI & Gen AI Engineer building agentic RAG systems, conversational AI agents, and workflow automations."))
 
 
-def stack_card():
-    rows = [
-        ("AI &amp; ML", "Python, NumPy, Pandas, Scikit-learn, TensorFlow, PyTorch", TECH),
-        ("GENERATIVE AI", "LLMs, RAG, LangChain, Hugging Face, Vector Databases, Prompt Engineering", STUDIO),
-        ("BACKEND &amp; APIS", "FastAPI, Flask, REST APIs, Node.js", LEARN),
-        ("FRONTEND", "React, TypeScript, JavaScript, HTML5, CSS3", TECH),
-        ("DATABASES", "SQL, PostgreSQL, Supabase", STUDIO),
-        ("TOOLS &amp; PLATFORMS", "Git, GitHub, Docker, VS Code", LEARN),
+def stack_icon(kind, stroke_color):
+    """Crisp 16x16 vector icons for Tech Stack category badges."""
+    icons = {
+        "ai_ml": (
+            f'<circle cx="4" cy="4" r="1.8" stroke="{stroke_color}" stroke-width="1.5" fill="none"/>'
+            f'<circle cx="4" cy="12" r="1.8" stroke="{stroke_color}" stroke-width="1.5" fill="none"/>'
+            f'<circle cx="12.5" cy="8" r="2" stroke="{stroke_color}" stroke-width="1.5" fill="none"/>'
+            f'<path d="M5.6 4.8 L10.6 7.2 M5.6 11.2 L10.6 8.8 M4 5.8 L4 10.2" stroke="{stroke_color}" stroke-width="1.4" stroke-linecap="round"/>'
+        ),
+        "genai": (
+            f'<path d="M8 1.5 L9.4 5.6 L13.5 7 L9.4 8.4 L8 12.5 L6.6 8.4 L2.5 7 L6.6 5.6 Z" stroke="{stroke_color}" stroke-width="1.4" stroke-linejoin="round" fill="none"/>'
+            f'<path d="M13 11.5 L13.6 13 L15 13.5 L13.6 14 L13 15.5 L12.4 14 L11 13.5 L12.4 13 Z" fill="{stroke_color}"/>'
+        ),
+        "backend": (
+            f'<rect x="2" y="2.5" width="12" height="4.5" rx="1.2" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+            f'<rect x="2" y="9" width="12" height="4.5" rx="1.2" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+            f'<circle cx="4.5" cy="4.75" r="0.8" fill="{stroke_color}"/>'
+            f'<circle cx="4.5" cy="11.25" r="0.8" fill="{stroke_color}"/>'
+        ),
+        "frontend": (
+            f'<rect x="2" y="2.5" width="12" height="11" rx="2" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+            f'<line x1="2" y1="6" x2="14" y2="6" stroke="{stroke_color}" stroke-width="1.4"/>'
+            f'<line x1="6.5" y1="6" x2="6.5" y2="13.5" stroke="{stroke_color}" stroke-width="1.4"/>'
+        ),
+        "databases": (
+            f'<ellipse cx="8" cy="4" rx="5.2" ry="2" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+            f'<path d="M2.8 4 V12 C2.8 13.1 5.1 14 8 14 C10.9 14 13.2 13.1 13.2 12 V4" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+            f'<path d="M2.8 8 C2.8 9.1 5.1 10 8 10 C10.9 10 13.2 9.1 13.2 8" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+        ),
+        "tools": (
+            f'<rect x="2" y="2.5" width="12" height="11" rx="2" stroke="{stroke_color}" stroke-width="1.4" fill="none"/>'
+            f'<path d="M5 6.5 L7.5 8.5 L5 10.5" stroke="{stroke_color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+            f'<line x1="8.8" y1="10.5" x2="11.5" y2="10.5" stroke="{stroke_color}" stroke-width="1.4" stroke-linecap="round"/>'
+        ),
+    }
+    return icons[kind]
+
+
+def stack_card(theme="light"):
+    t = THEME_TOKENS[theme]
+    categories = [
+        ("01", "AI & ML", ["Python", "NumPy", "Pandas", "Scikit-learn", "TensorFlow", "PyTorch"], TECH, "ai_ml"),
+        ("02", "Generative AI", ["LLMs", "RAG", "LangChain", "Hugging Face", "Vector Databases", "Prompt Engineering"], STUDIO, "genai"),
+        ("03", "Backend & APIs", ["FastAPI", "Flask", "REST APIs", "Node.js"], LEARN, "backend"),
+        ("04", "Frontend", ["React", "TypeScript", "JavaScript", "HTML5", "CSS3"], TECH, "frontend"),
+        ("05", "Databases", ["SQL", "PostgreSQL", "Supabase"], STUDIO, "databases"),
+        ("06", "Tools & Platforms", ["Git", "GitHub", "Docker", "VS Code"], LEARN, "tools"),
     ]
-    row_h = 38
-    h = 44 + len(rows) * row_h
-    items = []
-    for idx, (cat, techs, col) in enumerate(rows):
-        y = 40 + idx * row_h
-        items.append(
-            f'<g class="r" {d(4.0 + idx * 0.06)}>'
-            f'<rect x="40" y="{y - 8}" width="7" height="7" rx="1.5" fill="{col}"/>'
-            f'<text x="56" y="{y}" font-family="{MONO}" font-size="12" letter-spacing="0.8" fill="{MUTED}">{cat}</text>'
-            f'<text x="248" y="{y}" font-family="{SANS}" font-size="14" fill="{INK}">{escape(techs)}</text>'
-            f'</g>'
+    card_w = (W - GAP) / 2  # 434.0
+    pad_x = 22
+    inner_w = card_w - pad_x * 2  # 390.0
+
+    # Pre-render pill blocks to calculate exact row heights cleanly
+    rendered = []
+    for idx, (num, title, techs, accent_key, icon_kind) in enumerate(categories):
+        badge_bg, badge_border, accent_fg = t["accents"][accent_key]
+        pills_svg, rows_used = render_pills(
+            techs, pad_x, 68, inner_w,
+            bg=t["pill_bg"], border=t["pill_border"], fg=t["pill_text"],
+            font_family=SANS, font_size=12.5, pill_h=26, pad_x=10, gap_x=7, gap_y=8,
+            dot_color=accent_fg,
         )
-        if idx < len(rows) - 1:
-            items.append(f'<rect class="f" {d(4.0)} x="40" y="{y + 15}" width="{W - 80}" height="1" fill="{RULE}"/>')
-    body = f'<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>' + "".join(items)
-    write("stack.svg", svg(W, h, body, ["sans", "mono"],
-                           "Tech Stack: AI & ML, Generative AI, Backend & APIs, Frontend, Databases, Tools & Platforms."))
+        rendered.append((idx, num, title, len(techs), badge_bg, badge_border, accent_fg, icon_kind, pills_svg, rows_used))
+
+    # Equalize height per pair row (2 columns x 3 rows)
+    row_heights = []
+    for r in range(3):
+        max_rows = max(rendered[r * 2][9], rendered[r * 2 + 1][9])
+        row_heights.append(68 + max_rows * 26 + (max_rows - 1) * 8 + 18)
+
+    row_y = [0, row_heights[0] + GAP, row_heights[0] + GAP + row_heights[1] + GAP]
+    total_h = sum(row_heights) + GAP * 2
+
+    cards = []
+    for idx, num, title, count, badge_bg, badge_border, accent_fg, icon_kind, pills_svg, _ in rendered:
+        r_idx, c_idx = divmod(idx, 2)
+        x = c_idx * (card_w + GAP)
+        y = row_y[r_idx]
+        ch = row_heights[r_idx]
+        cards.append(
+            f'<g transform="translate({x:.1f} {y})">'
+            f'<g class="r" {d(4.0 + idx * 0.06)}>'
+            f'<rect x="0.5" y="0.5" width="{card_w - 1:.1f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>'
+            f'<rect x="{pad_x}" y="18" width="30" height="30" rx="8" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>'
+            f'<g transform="translate({pad_x + 7} 25)">{stack_icon(icon_kind, accent_fg)}</g>'
+            f'<text x="{pad_x + 40}" y="38" font-family="{SANS}" font-weight="600" font-size="15.5" fill="{t["ink"]}">{escape(title)}</text>'
+            f'<text x="{card_w - pad_x}" y="37" text-anchor="end" font-family="{MONO}" font-size="11" letter-spacing="0.6" fill="{t["muted"]}">{num} · {count}</text>'
+            f'<rect x="{pad_x}" y="56" width="{inner_w:.1f}" height="1" fill="{t["divider"]}"/>'
+            f'{pills_svg}'
+            f'</g></g>'
+        )
+
+    out_name = "stack.svg" if theme == "light" else "stack-dark.svg"
+    write(out_name, svg(W, total_h, "".join(cards), ["sans", "sans-b", "mono"],
+                        "Tech Stack: AI & ML, Generative AI, Backend & APIs, Frontend, Databases, Tools & Platforms.",
+                        bottom=GAP))
+
+
+def connect_icon(kind, color):
+    """Crisp 20x20 vector icons for Connect With Me cards."""
+    icons = {
+        "github": (
+            f'<path d="M10 1.8a8.2 8.2 0 0 0-2.59 15.98c.41.08.56-.18.56-.4v-1.4c-2.28.5-2.76-1.1-2.76-1.1-.37-.95-.91-1.2-.91-1.2-.74-.51.06-.5.06-.5.82.06 1.25.84 1.25.84.73 1.25 1.91.89 2.38.68.07-.53.29-.89.52-1.1-1.82-.21-3.73-.91-3.73-4.05 0-.9.32-1.63.85-2.2-.08-.21-.37-1.05.08-2.18 0 0 .69-.22 2.26.84a7.8 7.8 0 0 1 4.12 0c1.57-1.06 2.26-.84 2.26-.84.45 1.13.16 1.97.08 2.18.53.57.85 1.3.85 2.2 0 3.15-1.92 3.84-3.75 4.04.3.25.56.75.56 1.52v2.25c0 .22.15.48.57.4A8.2 8.2 0 0 0 10 1.8Z" fill="{color}"/>'
+        ),
+        "linkedin": (
+            f'<rect x="2.2" y="2.2" width="15.6" height="15.6" rx="3.2" stroke="{color}" stroke-width="1.6" fill="none"/>'
+            f'<circle cx="6.2" cy="6.6" r="1.05" fill="{color}"/>'
+            f'<path d="M6.2 9.1 V14.2 M9.8 14.2 V9.1 M9.8 10.6 C9.8 9.4 11.1 8.9 12.2 8.9 C13.5 8.9 14.2 9.7 14.2 11.2 V14.2" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+        ),
+        "gmail": (
+            f'<rect x="2" y="4" width="16" height="12" rx="2.2" stroke="{color}" stroke-width="1.6" fill="none"/>'
+            f'<path d="M2.6 5.2 L10 10.8 L17.4 5.2" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+        ),
+        "globe": (
+            f'<circle cx="10" cy="10" r="7.5" stroke="{color}" stroke-width="1.6" fill="none"/>'
+            f'<ellipse cx="10" cy="10" rx="3.4" ry="7.5" stroke="{color}" stroke-width="1.4" fill="none"/>'
+            f'<line x1="2.8" y1="10" x2="17.2" y2="10" stroke="{color}" stroke-width="1.4"/>'
+        ),
+    }
+    return icons[kind]
+
+
+CONNECT_CARDS = [
+    ("github", "GitHub", "github.com/GauriG05", "OPEN SOURCE", TECH, "github", 0),
+    ("linkedin", "LinkedIn", "linkedin.com/in/gaurigaikwad05", "PROFILE", TECH, "linkedin", 1),
+    ("gmail", "Gmail", "gaikwadgauri05@gmail.com", "COMPOSE", STUDIO, "gmail", 0),
+    ("figmentaa", "Figmentaa Live", "figmentaa.netlify.app", "LIVE DEMO", LEARN, "globe", 1),
+]
+
+
+def connect_cards(theme="light"):
+    t = THEME_TOKENS[theme]
+    cw = (W - GAP) / 2  # 434.0
+    ch = 88
+    extra_css = (
+        ".conn-wrap{transition:transform .2s ease}"
+        ".conn-box{transition:stroke .2s ease}"
+        "svg:hover .conn-box{stroke-opacity:.9}"
+    )
+    for idx, (slug, name, subtitle, tag, accent_key, icon_kind, pos) in enumerate(CONNECT_CARDS):
+        badge_bg, badge_border, accent_fg = t["accents"][accent_key]
+        delay = 5.3 + idx * 0.08
+        body = f"""
+<g class="r conn-wrap" {d(delay)}>
+  <rect class="conn-box" x="0.5" y="0.5" width="{cw - 1:.1f}" height="{ch - 1}" rx="14" fill="{t["card_bg"]}" stroke="{t["card_border"]}"/>
+  <rect x="20" y="23" width="42" height="42" rx="11" fill="{badge_bg}" stroke="{badge_border}" stroke-width="1"/>
+  <g transform="translate(31 34)">{connect_icon(icon_kind, accent_fg)}</g>
+  <text x="76" y="40" font-family="{SANS}" font-weight="600" font-size="16" fill="{t["ink"]}">{escape(name)}</text>
+  <rect x="76" y="51" width="{len(tag) * 6.2 + 12:.1f}" height="18" rx="5" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
+  <text x="82" y="63.5" font-family="{MONO}" font-size="9.5" letter-spacing="0.6" fill="{accent_fg}">{escape(tag)}</text>
+  <text x="{76 + len(tag) * 6.2 + 20:.1f}" y="64" font-family="{MONO}" font-size="11.5" fill="{t["muted"]}">{escape(subtitle)}</text>
+  <rect x="{cw - 50:.1f}" y="29" width="30" height="30" rx="9" fill="{t["pill_bg"]}" stroke="{t["pill_border"]}" stroke-width="1"/>
+  <text class="nu" style="animation-delay:{delay + 0.5:.2f}s" x="{cw - 35:.1f}" y="49" text-anchor="middle" font-family="{MONO}" font-size="14" fill="{accent_fg}">&#8599;</text>
+</g>
+"""
+        write(
+            f"connect-{slug}-{theme}.svg",
+            svg(cw, ch, body, ["sans", "sans-b", "mono"], f"{name}: {subtitle}",
+                extra_css=extra_css, left=6 * pos, right=6 * (1 - pos), bottom=GAP),
+        )
 
 
 def section_title(text, italic, theme, slug="coding", delay=4.4):
@@ -406,241 +642,155 @@ def level_for(c):
     return 0 if c == 0 else 1 if c <= 5 else 2 if c <= 15 else 3 if c <= 30 else 4 if c <= 50 else 5
 
 
-def build_heatmap_fish(blank, ncols, gx, gy, cell, step):
-    """Build a natural, randomized closed-loop fish swim strictly through empty heatmap cells."""
-    def cx(col):
-        return gx + col * step + cell / 2
+def build_heatmap_fish(ncols, gx, gy, cell, step):
+    """Build a smooth, organic closed-loop fish swim across the ENTIRE contribution calendar."""
+    x_min = gx + cell / 2 + 2.0
+    x_max = gx + (ncols - 1) * step + cell / 2 - 2.0
+    y_min = gy + cell / 2 + 2.0
+    y_max = gy + 6 * step + cell / 2 - 2.0
 
-    def cy(row):
-        return gy + row * step + cell / 2
+    def clamp_pt(x, y):
+        return (min(x_max, max(x_min, x)), min(y_max, max(y_min, y)))
 
-    visited = set()
-    best_comp = set()
-    for col in range(ncols):
-        for row in range(7):
-            if not blank[col][row] or (col, row) in visited:
-                continue
-            comp = set()
-            q = deque([(col, row)])
-            visited.add((col, row))
-            while q:
-                cc, cr = q.popleft()
-                comp.add((cc, cr))
-                for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    nc, nr = cc + dc, cr + dr
-                    if 0 <= nc < ncols and 0 <= nr < 7 and blank[nc][nr] and (nc, nr) not in visited:
-                        visited.add((nc, nr))
-                        q.append((nc, nr))
-            if len(comp) > len(best_comp):
-                best_comp = comp
+    def col_to_x(col_f):
+        return gx + col_f * step + cell / 2
 
-    if not best_comp:
-        return ""
-
-    def bfs_path(src, dst):
-        if src == dst:
-            return [src]
-        q = deque([src])
-        prev = {src: None}
-        while q:
-            cur = q.popleft()
-            if cur == dst:
-                break
-            cc, cr = cur
-            for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nxt = (cc + dc, cr + dr)
-                if nxt in best_comp and nxt not in prev:
-                    prev[nxt] = cur
-                    q.append(nxt)
-        out = []
-        p = dst
-        while p is not None:
-            out.append(p)
-            p = prev.get(p)
-        return list(reversed(out))
+    def row_to_y(row_f):
+        return gy + row_f * step + cell / 2
 
     seed_val = os.environ.get("FISH_SEED")
     rng = random.Random(int(seed_val)) if seed_val is not None else random.Random()
 
-    interior = [c for c in best_comp if 4 <= c[0] <= ncols - 6 and 1 <= c[1] <= 5] or sorted(best_comp)
-    start = rng.choice(interior)
-    tour = [start]
-    cur = start
-    dir_x = rng.choice([-1, 1])
-    pause_indices = set()
-
-    for leg in range(14):
-        if leg % 4 == 1:
-            zone_lo = 2 if dir_x < 0 else ncols // 3
-            zone_hi = ncols // 2 if dir_x < 0 else ncols - 3
-            cands = [c for c in best_comp if zone_lo <= c[0] <= zone_hi]
-        else:
-            cands = [
-                c for c in best_comp
-                if 2 <= abs(c[0] - cur[0]) <= 16 and abs(c[1] - cur[1]) <= 4
-                and ((c[0] - cur[0]) * dir_x > 0 or rng.random() < 0.3)
-            ]
-        if not cands:
-            cands = list(best_comp)
-        target = rng.choice(cands)
-        seg = bfs_path(cur, target)
-        if len(seg) > 1:
-            tour.extend(seg[1:])
-            cur = target
-        if rng.random() < 0.45:
-            pause_indices.add(len(tour) - 1)
+    # Sweep across all 6 longitudinal zones from left to right and back on varied rows
+    zones = [
+        (1.5, 6.0),
+        (9.0, 15.5),
+        (18.5, 25.5),
+        (28.0, 35.0),
+        (37.5, 44.5),
+        (max(45.5, ncols - 6.5), ncols - 2.0),
+    ]
+    waypoints = []
+    # Left -> right organic exploration (mixing upper, middle, lower rows + diagonal dives/climbs)
+    row_cursor = rng.uniform(1.4, 4.8)
+    for lo, hi in zones:
+        c1 = rng.uniform(lo, (lo + hi) * 0.55)
+        row_cursor = max(0.7, min(5.3, row_cursor + rng.choice([-1, 1]) * rng.uniform(1.0, 2.8)))
+        waypoints.append(clamp_pt(col_to_x(c1), row_to_y(row_cursor)))
         if rng.random() < 0.65:
-            dir_x *= -1
+            c2 = rng.uniform((lo + hi) * 0.55, hi)
+            row_cursor = max(0.7, min(5.3, row_cursor + rng.choice([-1, 1]) * rng.uniform(0.9, 2.4)))
+            waypoints.append(clamp_pt(col_to_x(c2), row_to_y(row_cursor)))
 
-    back = bfs_path(cur, start)
-    if len(back) > 1:
-        tour.extend(back[1:])
+    # Right -> left return sweep visiting alternate rows across the entire calendar
+    for lo, hi in reversed(zones):
+        c1 = rng.uniform((lo + hi) * 0.45, hi)
+        row_cursor = max(0.7, min(5.3, 6.0 - row_cursor + rng.uniform(-1.1, 1.1)))
+        waypoints.append(clamp_pt(col_to_x(c1), row_to_y(row_cursor)))
+        if rng.random() < 0.55:
+            c2 = rng.uniform(lo, (lo + hi) * 0.45)
+            row_cursor = max(0.7, min(5.3, row_cursor + rng.choice([-1, 1]) * rng.uniform(0.8, 2.2)))
+            waypoints.append(clamp_pt(col_to_x(c2), row_to_y(row_cursor)))
 
-    pts = [(cx(c), cy(r)) for c, r in tour]
-    sim_pts = [pts[0]]
-    sim_pause = set()
-    for idx in range(1, len(pts)):
-        is_p = idx in pause_indices
-        if len(sim_pts) >= 2 and (len(sim_pts) - 1) not in sim_pause:
-            x0, y0 = sim_pts[-2]
-            x1, y1 = sim_pts[-1]
-            x2, y2 = pts[idx]
-            if (x0 == x1 == x2) or (y0 == y1 == y2):
-                sim_pts[-1] = pts[idx]
-                if is_p:
-                    sim_pause.add(len(sim_pts) - 1)
-                continue
-        sim_pts.append(pts[idx])
-        if is_p:
-            sim_pause.add(len(sim_pts) - 1)
+    m = len(waypoints)
+    # Midpoints form C1-continuous closed quadratic Bezier chain inside the convex hull
+    mids = [
+        ((waypoints[i][0] + waypoints[(i + 1) % m][0]) / 2,
+         (waypoints[i][1] + waypoints[(i + 1) % m][1]) / 2)
+        for i in range(m)
+    ]
 
-    cmds = [f"M {sim_pts[0][0]:.1f} {sim_pts[0][1]:.1f}"]
-    vert_s = [0.0]
-    rad = 3.8
-    total_len = 0.0
-    prev_end = sim_pts[0]
+    cmds = [f"M {mids[-1][0]:.1f} {mids[-1][1]:.1f}"]
+    samples = []  # (cum_len, dx, dy)
+    cum_len = 0.0
+    substeps = 8
 
-    for i in range(1, len(sim_pts) - 1):
-        x0, y0 = sim_pts[i - 1]
-        x1, y1 = sim_pts[i]
-        x2, y2 = sim_pts[i + 1]
-        dx1, dy1 = x1 - x0, y1 - y0
-        dx2, dy2 = x2 - x1, y2 - y1
-        l1 = (dx1 * dx1 + dy1 * dy1) ** 0.5
-        l2 = (dx2 * dx2 + dy2 * dy2) ** 0.5
-        if l1 == 0 or l2 == 0:
-            vert_s.append(total_len)
-            continue
-        dot = (dx1 * dx2 + dy1 * dy2) / (l1 * l2)
-        if dot < -0.5 or i in sim_pause:
-            seg_len = ((x1 - prev_end[0]) ** 2 + (y1 - prev_end[1]) ** 2) ** 0.5
-            total_len += seg_len
-            cmds.append(f"L {x1:.1f} {y1:.1f}")
-            vert_s.append(total_len)
-            prev_end = (x1, y1)
+    for i in range(m):
+        ax, ay = mids[(i - 1) % m]
+        cx_p, cy_p = waypoints[i]
+        dx_p, dy_p = mids[i]
+        cmds.append(f"Q {cx_p:.1f} {cy_p:.1f} {dx_p:.1f} {dy_p:.1f}")
+        prev_x, prev_y = ax, ay
+        for s_i in range(1, substeps + 1):
+            u = s_i / substeps
+            omt = 1.0 - u
+            px = omt * omt * ax + 2 * omt * u * cx_p + u * u * dx_p
+            py = omt * omt * ay + 2 * omt * u * cy_p + u * u * dy_p
+            tx = 2 * omt * (cx_p - ax) + 2 * u * (dx_p - cx_p)
+            ty = 2 * omt * (cy_p - ay) + 2 * u * (dy_p - cy_p)
+            cum_len += math.hypot(px - prev_x, py - prev_y)
+            samples.append((cum_len, tx, ty))
+            prev_x, prev_y = px, py
+    cmds.append("Z")
+
+    total_len = max(cum_len, 1.0)
+    speed = 66.0  # smooth, calm swim speed (~32-40s full-calendar tour)
+    dur = max(28.0, round(total_len / speed, 1))
+
+    # Derive smooth pitch angles & facing flips from curve tangents
+    face_kt, face_vals = [], []
+    pitch_kt, pitch_vals = [], []
+    cur_face = 1 if (samples and samples[0][1] >= 0) else -1
+    last_face_t = -1.0
+    last_pitch_t = -1.0
+
+    for idx, (s_len, tx, ty) in enumerate(samples):
+        t_norm = min(1.0, max(0.0, s_len / total_len))
+        if idx == 0:
+            t_norm = 0.0
+        if abs(tx) > 1.2:
+            new_face = 1 if tx > 0 else -1
         else:
-            r_in = min(rad, l1 * 0.4)
-            r_out = min(rad, l2 * 0.4)
-            ax, ay = x1 - dx1 / l1 * r_in, y1 - dy1 / l1 * r_in
-            bx, by = x1 + dx2 / l2 * r_out, y1 + dy2 / l2 * r_out
-            seg_len = ((ax - prev_end[0]) ** 2 + (ay - prev_end[1]) ** 2) ** 0.5
-            total_len += seg_len
-            cmds.append(f"L {ax:.1f} {ay:.1f} Q {x1:.1f} {y1:.1f} {bx:.1f} {by:.1f}")
-            q_len = (((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5) * 1.11
-            vert_s.append(total_len + q_len * 0.5)
-            total_len += q_len
-            prev_end = (bx, by)
+            new_face = cur_face
+        if not face_kt or (new_face != cur_face and t_norm > last_face_t + 1e-3):
+            cur_face = new_face
+            face_kt.append(t_norm)
+            face_vals.append(f"{cur_face} 1")
+            last_face_t = t_norm
 
-    ex, ey = sim_pts[-1]
-    total_len += ((ex - prev_end[0]) ** 2 + (ey - prev_end[1]) ** 2) ** 0.5
-    cmds.append(f"L {ex:.1f} {ey:.1f}")
-    vert_s.append(total_len)
-    total_len = max(total_len, 1.0)
+        ang = round(math.degrees(math.atan2(ty, max(abs(tx), 1.5))), 1)
+        ang = max(-42.0, min(42.0, ang))
+        if idx % 2 == 0 or idx == len(samples) - 1:
+            if t_norm > last_pitch_t + 1e-3:
+                pitch_kt.append(t_norm)
+                pitch_vals.append(f"{ang}")
+                last_pitch_t = t_norm
 
-    speed = 74.0
-    pause_sec = 0.85
-    times = [0.0]
-    kps = [0.0]
-    scales = []
-    tilts = []
-    cur_face = 1 if (len(sim_pts) > 1 and sim_pts[1][0] >= sim_pts[0][0]) else -1
-    scales.append((0.0, f"{cur_face} 1"))
-    tilts.append((0.0, "0"))
+    if face_kt[-1] < 1.0:
+        face_kt.append(1.0)
+        face_vals.append(face_vals[-1])
+    if pitch_kt[-1] < 1.0:
+        pitch_kt.append(1.0)
+        pitch_vals.append(pitch_vals[0])
 
-    elapsed = 0.0
-    for i in range(1, len(sim_pts)):
-        ds = max(0.0, vert_s[i] - vert_s[i - 1])
-        dt = ds / speed
-        dx = sim_pts[i][0] - sim_pts[i - 1][0]
-        dy = sim_pts[i][1] - sim_pts[i - 1][1]
-        if abs(dx) > 1.0:
-            cur_face = 1 if dx > 0 else -1
-        ang = (14 if dy > 0 else -14) if (abs(dy) > 1.0 and abs(dx) < 1.0) else 0
-        t_start = elapsed
-        elapsed += dt
-        s_frac = min(1.0, vert_s[i] / total_len)
-        scales.append((t_start, f"{cur_face} 1"))
-        tilts.append((t_start, str(ang)))
-        times.append(elapsed)
-        kps.append(s_frac)
-        if i in sim_pause:
-            elapsed += pause_sec
-            times.append(elapsed)
-            kps.append(s_frac)
-            tilts.append((elapsed, "0"))
-
-    dur = max(24.0, round(elapsed, 1))
-    norm_t = [t / elapsed for t in times]
-    norm_t[0], norm_t[-1] = 0.0, 1.0
-
-    def fmt_kt(seq):
-        return ";".join(f"{v:.4f}" for v in seq)
-
-    def build_discrete(events):
-        kt, vals = [], []
-        last_t = -1.0
-        for t, v in events:
-            nt = min(1.0, max(0.0, t / elapsed))
-            if nt <= last_t + 1e-4:
-                if vals:
-                    vals[-1] = v
-            else:
-                kt.append(nt)
-                vals.append(v)
-                last_t = nt
-        if kt[-1] < 1.0:
-            kt.append(1.0)
-            vals.append(vals[-1])
-        return fmt_kt(kt), ";".join(vals)
-
-    scale_kt, scale_vals = build_discrete(scales)
-    tilt_kt, tilt_vals = build_discrete(tilts)
-    kp_str = ";".join(f"{k:.4f}" for k in kps)
-    kt_str = fmt_kt(norm_t)
     path_str = " ".join(cmds)
+    face_kt_str = ";".join(f"{v:.4f}" for v in face_kt)
+    face_val_str = ";".join(face_vals)
+    pitch_kt_str = ";".join(f"{v:.4f}" for v in pitch_kt)
+    pitch_val_str = ";".join(pitch_vals)
 
-    # 13.6 x 8.6 px ink fish matching the paper/ink aesthetic
+    # Larger, higher-visibility ~20 x 12 px fish with crisp paper rim so cells show cleanly underneath
     return (
         f'<g id="fish" opacity="0">'
-        f'<animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="2.4s" fill="freeze"/>'
-        f'<animateMotion path="{path_str}" keyPoints="{kp_str}" keyTimes="{kt_str}" '
-        f'calcMode="linear" dur="{dur}s" begin="2.4s" repeatCount="indefinite" rotate="0"/>'
+        f'<animate attributeName="opacity" from="0" to="0.92" dur="0.7s" begin="1.6s" fill="freeze"/>'
+        f'<animateMotion path="{path_str}" calcMode="paced" dur="{dur}s" begin="1.6s" repeatCount="indefinite" rotate="0"/>'
         f'<g>'
-        f'<animateTransform attributeName="transform" type="scale" values="{scale_vals}" '
-        f'keyTimes="{scale_kt}" calcMode="discrete" dur="{dur}s" begin="2.4s" repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="scale" values="{face_val_str}" '
+        f'keyTimes="{face_kt_str}" calcMode="discrete" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
         f'<g>'
-        f'<animateTransform attributeName="transform" type="rotate" values="{tilt_vals}" '
-        f'keyTimes="{tilt_kt}" calcMode="discrete" dur="{dur}s" begin="2.4s" repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="rotate" values="{pitch_val_str}" '
+        f'keyTimes="{pitch_kt_str}" calcMode="linear" dur="{dur}s" begin="1.6s" repeatCount="indefinite"/>'
         f'<g>'
         f'<animateTransform attributeName="transform" type="translate" '
-        f'values="0 -0.5;0 0.5;0 -0.5" dur="1.4s" repeatCount="indefinite"/>'
-        f'<path d="M -2.8 0 L -7.0 -3.4 Q -5.6 0 -7.0 3.4 Z" fill="{INK_SOFT}" opacity="0.95">'
+        f'values="0 -0.7;0 0.7;0 -0.7" dur="1.5s" repeatCount="indefinite"/>'
+        f'<path d="M -4.2 0 L -10.2 -4.8 Q -8.0 0 -10.2 4.8 Z" fill="{INK_SOFT}" stroke="{PAPER}" stroke-width="0.7" stroke-linejoin="round">'
         f'<animateTransform attributeName="transform" type="rotate" '
-        f'values="-18 -2.8 0;18 -2.8 0;-18 -2.8 0" dur="0.42s" repeatCount="indefinite"/>'
+        f'values="-18 -4.2 0;18 -4.2 0;-18 -4.2 0" dur="0.45s" repeatCount="indefinite"/>'
         f'</path>'
-        f'<path d="M -3.2 0 C -1.5 -4.1 3.5 -4.3 6.6 0 C 3.5 4.3 -1.5 4.1 -3.2 0 Z" fill="{INK}"/>'
-        f'<path d="M -1.3 -1.0 C 0.5 -2.8 3.0 -2.5 4.6 -0.7 C 2.5 -1.3 0.4 -1.3 -1.3 -1.0 Z" fill="{INK_SOFT}" opacity="0.7"/>'
-        f'<circle cx="4.3" cy="-0.8" r="0.95" fill="{PAPER}"/>'
+        f'<path d="M -4.8 0 C -2.2 -5.6 5.0 -5.8 9.2 0 C 5.0 5.8 -2.2 5.6 -4.8 0 Z" fill="{INK}" stroke="{PAPER}" stroke-width="0.9" stroke-linejoin="round"/>'
+        f'<path d="M -1.8 -1.5 C 0.8 -4.0 4.4 -3.6 6.6 -1.0 C 3.8 -1.8 0.6 -1.8 -1.8 -1.5 Z" fill="{TECH}" opacity="0.85"/>'
+        f'<circle cx="6.0" cy="-1.1" r="1.45" fill="{PAPER}"/>'
+        f'<circle cx="6.35" cy="-1.1" r="0.65" fill="{INK}"/>'
         f'</g></g></g></g>'
     )
 
@@ -649,9 +799,8 @@ def heatmap(data):
     days = data["days"]
     first = datetime.date.fromisoformat(days[0]["date"])
     lead = (first.weekday() + 1) % 7  # sunday = 0
-    cell, step, gx, gy = 12, 15, 44, 96
+    cell, step, gx, gy = 11.8, 14.6, 68, 104
     ncols = (len(days) + lead + 6) // 7
-    blank = [[False] * 7 for _ in range(ncols)]
     cells, months, seen = [], [], set()
     for i, day in enumerate(days):
         k = i + lead
@@ -661,38 +810,54 @@ def heatmap(data):
             seen.add((date.year, date.month))
             months.append((col, date.strftime("%b")))
         c = day["count"]
-        blank[col][row] = (c == 0)
-        delay = 1.0 + col * 0.03 + row * 0.02
+        delay = 0.8 + col * 0.02 + row * 0.015
+        plural = "s" if c != 1 else ""
         cells.append(
-            f'<rect class="p" style="animation-delay:{delay:.2f}s" x="{gx + col * step}" y="{gy + row * step}" '
-            f'width="{cell}" height="{cell}" rx="3" fill="{BLUE[level_for(c)]}">'
-            f'<title>{day["date"]}: {c} contribution{"s" if c != 1 else ""}</title></rect>'
+            f'<rect class="p" style="animation-delay:{delay:.2f}s" x="{gx + col * step:.1f}" y="{gy + row * step:.1f}" '
+            f'width="{cell}" height="{cell}" rx="2.8" fill="{BLUE[level_for(c)]}">'
+            f'<title>{day["date"]}: {c} contribution{plural}</title></rect>'
         )
-    right = gx + ncols * step - 3
-    labels = "".join(
-        f'<text x="{gx + col * step}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">{m}</text>'
-        for col, m in months if col < ncols - 12
+
+    right = gx + (ncols - 1) * step + cell
+    month_labels = []
+    last_col = -99
+    for col, m in months:
+        if col <= ncols - 2 and (col - last_col) >= 2:
+            month_labels.append(
+                f'<text x="{gx + col * step:.1f}" y="{gy - 10}" font-family="{MONO}" font-size="10.5" fill="{MUTED}">{m}</text>'
+            )
+            last_col = col
+
+    weekday_labels = "".join(
+        f'<text x="36" y="{gy + row * step + cell * 0.78:.1f}" font-family="{MONO}" font-size="10" fill="{MUTED}">{wname}</text>'
+        for row, wname in ((1, "Mon"), (3, "Wed"), (5, "Fri"))
     )
+
+    legend_y = gy + 6 * step + cell + 20
     legend_x = right - len(BLUE) * 14
     legend = "".join(
-        f'<rect x="{legend_x + i * 14}" y="{gy + 7 * step + 6}" width="11" height="11" rx="2.5" fill="{c}"/>'
+        f'<rect x="{legend_x + i * 14:.1f}" y="{legend_y}" width="11" height="11" rx="2.5" fill="{c}"/>'
         for i, c in enumerate(BLUE)
     )
-    h = gy + 7 * step + 44
-    fish_svg = build_heatmap_fish(blank, ncols, gx, gy, cell, step)
+    h = round(legend_y + 32)
+    fish_svg = build_heatmap_fish(ncols, gx, gy, cell, step)
+    rng = data["range"]
     body = f"""
-<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
-<text class="r" {d(0.8)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{TECH}">in blue</tspan></text>
-<text class="f" {d(0.8)} x="{right}" y="60" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">REFRESHED DAILY</text>
+<rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="14" fill="{PAPER}" stroke="{RULE}"/>
+<text class="r" {d(0.75)} x="36" y="54" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{TECH}">in blue</tspan></text>
+<text class="f" {d(0.75)} x="{right:.1f}" y="52" text-anchor="end" font-family="{MONO}" font-size="11.5" letter-spacing="1" fill="{MUTED}">REFRESHED DAILY</text>
+<g class="f" {d(0.85)}>{''.join(month_labels)}{weekday_labels}</g>
 {''.join(cells)}
 {fish_svg}
-<g class="f" {d(2.4)}>{labels}
-<text x="{legend_x - 8}" y="{gy + 7 * step + 16}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">less</text>
-{legend}
-<text x="{legend_x + len(BLUE) * 14 + 2}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>
+<g class="f" {d(1.7)}>
+  <text x="{gx}" y="{legend_y + 9.5:.1f}" font-family="{MONO}" font-size="10.5" fill="{MUTED}">{rng["start"]} &#8594; {rng["end"]}  ·  {data["total_contributions"]:,} contributions</text>
+  <text x="{legend_x - 8:.1f}" y="{legend_y + 9.5:.1f}" text-anchor="end" font-family="{MONO}" font-size="10.5" fill="{MUTED}">Less</text>
+  {legend}
+  <text x="{legend_x + len(BLUE) * 14 + 2:.1f}" y="{legend_y + 9.5:.1f}" font-family="{MONO}" font-size="10.5" fill="{MUTED}">More</text>
+</g>
 """
     write("heatmap.svg", svg(W, h, body, ["serif", "serif-i", "mono"],
-                             f'Contribution graph: {data["total_contributions"]:,} contributions in the last year'))
+                             f'GitHub contribution calendar: {data["total_contributions"]:,} contributions from {rng["start"]} to {rng["end"]}'))
 
 
 def repo_stars():
@@ -735,16 +900,19 @@ if __name__ == "__main__":
          "Days with GitHub contributions recorded over the last 12 months.", 3.6, 2)
     activity(data)
     about_card()
-    stack_card()
+    stack_card("light")
+    stack_card("dark")
     stars = repo_stars()
-    for i, (name, desc, lang, color) in enumerate(REPOS):
-        repo_card(i, name, desc, lang, color, stars.get(name))
-    for i, (out_name, name, desc, lang, color, star_key) in enumerate(EXTRA_PROJECTS):
-        repo_card(i, name, desc, lang, color, stars.get(star_key) if star_key else None, out_name=out_name, delay_base=4.95)
+    for i, (name, desc, stack, color, is_live) in enumerate(REPOS):
+        repo_card(i, name, desc, stack, color, stars.get(name), is_live=is_live)
+    for i, (out_name, name, desc, stack, color, star_key, is_live) in enumerate(EXTRA_PROJECTS):
+        repo_card(i, name, desc, stack, color, stars.get(star_key) if star_key else None, out_name=out_name, delay_base=4.95, is_live=is_live)
+    connect_cards("light")
+    connect_cards("dark")
     for slug, t1, t2, dl in [
-        ("contributions", "GitHub", "contributions", 0.7),
+        ("about", "About", "me", 0.7),
+        ("contributions", "GitHub", "contributions", 1.1),
         ("stats", "GitHub", "statistics", 1.8),
-        ("about", "About", "me", 3.7),
         ("stack", "Tech", "stack", 3.9),
         ("coding", "Featured", "projects", 4.4),
         ("connect", "Connect", "with me", 5.2),
