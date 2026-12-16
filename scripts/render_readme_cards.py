@@ -223,7 +223,7 @@ def hero():
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
 <g class="f" {d(0)}>
   <rect class="live" x="48" y="46" width="8" height="8" rx="2" fill="{TECH}"/>
-  <text x="66" y="54" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI ENGINEER / GEN AI ENGINEER</text>
+  <text x="66" y="54" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">AI &amp; DATA SCIENCE STUDENT | GEN AI DEVELOPER</text>
 </g>
 <text class="r" {d(0.15)} x="44" y="176" font-family="{SERIF}" font-size="116" letter-spacing="-2.5" fill="{INK}">Gauri</text>
 <text class="r" {d(0.3)} x="44" y="270" font-family="{SERIF}" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#shine)">Gaikwad</text>
@@ -233,11 +233,11 @@ def hero():
 {hero_portrait()}
 """
     write("hero.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                          "Gauri Tanaji Gaikwad. AI Engineer / Gen AI Engineer. Curiosity sparks ideas. Engineering brings them to life. A fourth-year Artificial Intelligence & Data Science student driven to explore emerging technologies, create meaningful solutions, and turn ambitious ideas into reality."))
+                          "Gauri Gaikwad — AI & Data Science Student | Gen AI Developer. Curiosity sparks ideas. Engineering brings them to life. A fourth-year Artificial Intelligence & Data Science student driven to explore emerging technologies, create meaningful solutions, and turn ambitious ideas into reality."))
 
 
 # ---- 2 · world tiles ----------------------------------------------------------
-TILE_W, TILE_H = 880 / 3 - 8, 210  # 285.33: two 12px gaps across the row
+TILE_H = 210
 
 
 def count_up(num, word, x, y, attrs, begin, dur=1.1, frames=18):
@@ -259,8 +259,10 @@ def count_up(num, word, x, y, attrs, begin, dur=1.1, frames=18):
     return "".join(out)
 
 
-def tile(name, label, color, on, num, word, blurb, delay, pos):
-    lines = wrap(blurb, 34)
+def tile(name, label, color, on, num, word, blurb, delay, pos, cols=2):
+    tile_w = (W - GAP * (cols - 1)) / cols
+    wrap_chars = 48 if cols == 2 else 34
+    lines = wrap(blurb, wrap_chars)
     blurb_svg = "".join(
         f'<text class="r" {d(delay + 0.75 + i * 0.1)} x="24" y="{150 + i * 20}" font-family="{SANS}" '
         f'font-size="14" fill="{on}" opacity=".92">{escape(l)}</text>'
@@ -268,34 +270,37 @@ def tile(name, label, color, on, num, word, blurb, delay, pos):
     )
     body = f"""
 <defs>
-  <clipPath id="card"><rect width="{TILE_W}" height="{TILE_H}" rx="14"/></clipPath>
-  <clipPath id="slot"><rect x="0" y="62" width="{TILE_W}" height="62"/></clipPath>
+  <clipPath id="card"><rect width="{tile_w:.3f}" height="{TILE_H}" rx="14"/></clipPath>
+  <clipPath id="slot"><rect x="0" y="62" width="{tile_w:.3f}" height="62"/></clipPath>
   <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
     <stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs>
 <g class="ti" {d(delay)}>
   <g clip-path="url(#card)">
-    <rect width="{TILE_W}" height="{TILE_H}" fill="{color}"/>
-    <circle class="rg" {d(delay + 0.5)} cx="{TILE_W - 40}" cy="{TILE_H - 40}" r="60" fill="none" stroke="{on}" stroke-opacity=".5" stroke-width="2"/>
+    <rect width="{tile_w:.3f}" height="{TILE_H}" fill="{color}"/>
+    <circle class="rg" {d(delay + 0.5)} cx="{tile_w - 40:.1f}" cy="{TILE_H - 40}" r="60" fill="none" stroke="{on}" stroke-opacity=".5" stroke-width="2"/>
     <rect class="sh" style="animation-delay:{delay + 1.4:.2f}s" x="0" y="-20" width="90" height="{TILE_H + 40}" fill="url(#gl)" transform="translate(-260 0)"/>
   </g>
   <text class="sl" {d(delay + 0.35)} x="24" y="38" font-family="{MONO}" font-size="12" letter-spacing="1.2" fill="{on}">{label}</text>
-  <g class="ai" {d(delay + 0.5)}><text class="n" style="animation-delay:{delay + 1.3:.2f}s" x="250" y="38" font-family="{MONO}" font-size="14" fill="{on}">&#8594;</text></g>
+  <g class="ai" {d(delay + 0.5)}><text class="n" style="animation-delay:{delay + 1.3:.2f}s" x="{tile_w - 24:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="14" fill="{on}">&#8594;</text></g>
   <g clip-path="url(#slot)"><g class="ro" {d(delay + 0.45)}>
     {count_up(num, word, 22, 112, f'font-family="{SERIF}" font-size="44" fill="{on}"', delay + 0.45)}
   </g></g>
   {blurb_svg}
 </g>
 """
-    write(f"{name}.svg", svg(TILE_W, TILE_H, body, ["serif", "serif-i", "sans", "mono"],
-                             f"{label}: {num} {word}. {blurb}", left=4 * pos, right=8 - 4 * pos))
+    step_pad = GAP / cols
+    left = pos * step_pad
+    right = GAP * (cols - 1) / cols - left
+    write(f"{name}.svg", svg(tile_w, TILE_H, body, ["serif", "serif-i", "sans", "mono"],
+                             f"{label}: {num} {word}. {blurb}", left=left, right=right))
 
 
 # ---- 3 · activity (monthly bars) ------------------------------------------------
 def activity(data):
     h = 340
     monthly = data["monthly"][-12:]
-    best = max(monthly[:-1] or monthly, key=lambda m: m["total"])
+    best = max(monthly, key=lambda m: m["total"])
     top = best["total"] or 1
     x0, x1, base, maxh, gap = 40, 600, 292, 140, 10
     bw = (x1 - x0 - gap * (len(monthly) - 1)) / len(monthly)
@@ -322,9 +327,11 @@ def activity(data):
     ls = data["longest_streak"]["length"]
     streak_note = "current streak, and the longest" if cs >= ls else f"current streak, longest {ls}"
     total_days = len(data["days"])
+    cs_unit = "day" if cs == 1 else "days"
+    active_unit = "day" if data["active_days"] == 1 else "days"
     stats = [
-        (f'{cs} <tspan font-style="italic">days</tspan>', streak_note),
-        (f'{data["active_days"]}<tspan fill="#8e8e93"> / {total_days}</tspan>', "days with a commit"),
+        (f'{cs} <tspan font-style="italic">{cs_unit}</tspan>', streak_note),
+        (f'{data["active_days"]}<tspan fill="#8e8e93"> / {total_days}</tspan>', f"{active_unit} with a contribution"),
         (f'{data["best_day"]["count"]}', "on the busiest day"),
     ]
     side = []
@@ -349,7 +356,7 @@ def activity(data):
 
 
 # ---- 4 · repo & project cards --------------------------------------------------
-REPO_W, REPO_H = 880 / 3 - 8, 186
+REPO_W, REPO_H = (W - GAP) / 2, 184  # 434.0: two per row with a 12px gap
 REPOS = [
     ("industrialops-ai", "AI-powered industrial service intelligence, RAG retrieval, and workflow automation.", ["Python", "RAG", "Automation"], TECH, False),
     ("niel-industrial-ai", "Agentic RAG platform for industrial equipment specs, lead capture, and support.", ["Python", "Agentic RAG"], STUDIO, False),
@@ -453,26 +460,26 @@ def render_pills(pills, x0, y0, max_w, bg, border, fg, font_family=SANS, font_si
     return "".join(out), rows_used
 
 
-def repo_card(i, name, desc, stack, color, stars=None, out_name=None, delay_base=4.6, is_live=False):
-    delay = delay_base + i * 0.12
+def repo_card(col, name, desc, stack, color, stars=None, out_name=None, delay_base=4.6, is_live=False, idx=0):
+    delay = delay_base + idx * 0.10
     ct = CARD_THEMES[color]
-    title_size = 15.8 if len(name) > 20 else 17.5
+    title_size = 19.5 if len(name) > 22 else 21
     pills = list(stack)
     if stars:
         pills.append(f"★ {stars}")
     pills_svg, _ = render_pills(
-        pills, 24, REPO_H - 42, REPO_W - 48,
+        pills, 24, REPO_H - 44, REPO_W - 48,
         bg=ct["pill_bg"], border=ct["pill_border"], fg=INK_SOFT,
-        font_family=MONO, font_size=10.5, pill_h=22, pad_x=6.5, gap_x=5,
+        font_family=MONO, font_size=12, pill_h=24, pad_x=8, gap_x=6,
     )
     if is_live:
         top_badge = (
-            f'<rect x="{REPO_W - 76:.1f}" y="22" width="52" height="20" rx="10" fill="#e1e9ff" stroke="#b9cbff" stroke-width="1"/>'
-            f'<rect class="live" x="{REPO_W - 67:.1f}" y="29" width="6" height="6" rx="1.5" fill="{TECH}"/>'
-            f'<text x="{REPO_W - 56:.1f}" y="35.5" font-family="{MONO}" font-size="10" fill="{TECH}">LIVE</text>'
+            f'<rect x="{REPO_W - 80:.1f}" y="22" width="56" height="22" rx="11" fill="#e1e9ff" stroke="#b9cbff" stroke-width="1"/>'
+            f'<rect class="live" x="{REPO_W - 70:.1f}" y="30" width="6" height="6" rx="1.5" fill="{TECH}"/>'
+            f'<text x="{REPO_W - 59:.1f}" y="37" font-family="{MONO}" font-size="10.5" fill="{TECH}">LIVE</text>'
         )
     else:
-        top_badge = f'<text class="nu" style="animation-delay:{delay + 0.6:.2f}s" x="{REPO_W - 24:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="13" fill="{ct["icon_fg"]}">&#8599;</text>'
+        top_badge = f'<text class="nu" style="animation-delay:{delay + 0.6:.2f}s" x="{REPO_W - 24:.1f}" y="39" text-anchor="end" font-family="{MONO}" font-size="15" fill="{ct["icon_fg"]}">&#8599;</text>'
     gid = re.sub(r"[^a-zA-Z0-9]", "", name)
     body = f"""
 <defs>
@@ -489,17 +496,18 @@ def repo_card(i, name, desc, stack, color, stars=None, out_name=None, delay_base
 <rect x="0.5" y="0.5" width="{REPO_W - 1:.3f}" height="{REPO_H - 1}" rx="14" fill="none" stroke="{ct["border"]}"/>
 <g class="r" {d(delay)}>
   <rect x="24" y="29" width="8" height="8" rx="2" fill="{color}"/>
-  <text x="40" y="38" font-family="{SANS}" font-weight="600" font-size="{title_size}" fill="{INK}">{escape(name)}</text>
+  <text x="40" y="39" font-family="{SANS}" font-weight="600" font-size="{title_size}" fill="{INK}">{escape(name)}</text>
   {top_badge}
-  {text_lines(24, 68, wrap(desc, 34), 20, f'font-family="{SANS}" font-size="13.5" fill="{INK_SOFT}"')}
-  <rect x="24" y="{REPO_H - 54}" width="{REPO_W - 48:.1f}" height="1" fill="{ct["divider"]}"/>
+  {text_lines(24, 72, wrap(desc, 45), 22, f'font-family="{SANS}" font-size="15.5" fill="{INK_SOFT}"')}
+  <rect x="24" y="{REPO_H - 58}" width="{REPO_W - 48:.1f}" height="1" fill="{ct["divider"]}"/>
   {pills_svg}
 </g>
 """
     stack_label = ", ".join(stack)
+    half_gap = GAP / 2
     write(out_name or f"repo-{name}.svg", svg(REPO_W, REPO_H, body, ["sans", "sans-b", "mono"],
                                               f"{name}: {desc} Tech stack: {stack_label}.",
-                                              left=4 * i, right=8 - 4 * i))
+                                              left=half_gap * col, right=half_gap * (1 - col)))
 
 
 def about_card():
@@ -583,10 +591,10 @@ def stack_card():
     categories = [
         ("01", "AI & ML", ["Python", "NumPy", "Pandas", "Scikit-learn", "TensorFlow", "PyTorch"], TECH, "ai_ml"),
         ("02", "Generative AI", ["LLMs", "RAG", "LangChain", "Hugging Face", "Vector Databases", "Prompt Engineering"], STUDIO, "genai"),
-        ("03", "Backend & APIs", ["FastAPI", "Flask", "REST APIs", "Node.js"], LEARN, "backend"),
-        ("04", "Frontend", ["React", "TypeScript", "JavaScript", "HTML5", "CSS3"], TECH, "frontend"),
+        ("03", "Backend & APIs", ["FastAPI", "Flask", "REST APIs", "Node.js", "WebSocket"], LEARN, "backend"),
+        ("04", "Frontend", ["React", "Next.js", "TypeScript", "JavaScript", "HTML5", "CSS3"], TECH, "frontend"),
         ("05", "Databases", ["SQL", "PostgreSQL", "Supabase"], STUDIO, "databases"),
-        ("06", "Tools & Platforms", ["Git", "GitHub", "Docker", "VS Code"], LEARN, "tools"),
+        ("06", "Tools & Platforms", ["Git", "GitHub", "Docker", "VS Code", "n8n", "Playwright"], LEARN, "tools"),
     ]
     card_w = (W - GAP) / 2  # 434.0
     pad_x = 22
@@ -1043,19 +1051,22 @@ if __name__ == "__main__":
     data = json.load(open(DATA, encoding="utf-8"))
     hero()
     tile("build", "BUILD", TECH, "#ffffff", str(project_count()), "projects",
-         "Public repositories spanning industrial AI, discovery agents, and web tools.", 3.1, 0)
+         "Public repositories spanning industrial AI, discovery agents, and web tools.", 3.1, 0, cols=2)
     tile("brand", "AUTOMATE", STUDIO, "#ffffff", str(WORKFLOW_COUNT), "workflows",
-         "n8n pipelines for invoices, support, content, and RAG retrieval.", 3.35, 1)
-    tile("learn", "ACTIVE", LEARN, INK, str(data["active_days"]), "days",
-         "Days with GitHub contributions recorded over the last 12 months.", 3.6, 2)
+         "n8n pipelines for invoices, support, content, and RAG retrieval.", 3.35, 1, cols=2)
+    tile("learn", "ACTIVE", LEARN, INK, str(data["active_days"]), "day" if data["active_days"] == 1 else "days",
+         "Days with GitHub contributions recorded over the last 12 months.", 3.6, 2, cols=3)
     activity(data)
     about_card()
     stack_card()
     stars = repo_stars()
-    for i, (name, desc, stack, color, is_live) in enumerate(REPOS):
-        repo_card(i, name, desc, stack, color, stars.get(name), is_live=is_live)
-    for i, (out_name, name, desc, stack, color, star_key, is_live) in enumerate(EXTRA_PROJECTS):
-        repo_card(i, name, desc, stack, color, stars.get(star_key) if star_key else None, out_name=out_name, delay_base=4.95, is_live=is_live)
+    all_projects = [
+        (f"repo-{name}.svg", name, desc, stack, color, name, is_live)
+        for name, desc, stack, color, is_live in REPOS
+    ] + list(EXTRA_PROJECTS)
+    for idx, (out_name, name, desc, stack, color, star_key, is_live) in enumerate(all_projects):
+        repo_card(idx % 2, name, desc, stack, color, stars.get(star_key) if star_key else None,
+                  out_name=out_name, is_live=is_live, idx=idx)
     connect_cards()
     for slug, t1, t2, dl in [
         ("about", "About", "me", 0.7),
