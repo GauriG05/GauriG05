@@ -1061,7 +1061,15 @@ if __name__ == "__main__":
     stack_card()
     stars = repo_stars()
     all_projects = [
-        (f"repo-{name}.svg", name, desc, stack, color, name, is_live)
+        (
+            f"repo-{name}.svg",
+            "IndusMind AI" if name == "industrialops-ai" else name,
+            desc,
+            stack,
+            color,
+            name,
+            is_live
+        )
         for name, desc, stack, color, is_live in REPOS
     ] + list(EXTRA_PROJECTS)
     for idx, (out_name, name, desc, stack, color, star_key, is_live) in enumerate(all_projects):
