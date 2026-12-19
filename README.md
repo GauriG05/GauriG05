@@ -1,3 +1,4 @@
+
 <!-- Every card is an animated SVG drawn by scripts/render_readme_cards.py and refreshed daily
      by .github/workflows/update-profile-art.yml. Design: "Three Worlds" with rounded bento
      Tech Stack and Connect cards, and a full-calendar animated fish contribution heatmap.
